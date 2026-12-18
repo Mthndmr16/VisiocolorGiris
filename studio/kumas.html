@@ -1,0 +1,896 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kumaş & doku simülasyonu — Visiocolor</title>
+<style id="vc-critical">html.curtained::before{content:'';position:fixed;inset:0;z-index:9998;background:#17191c;background-image:repeating-linear-gradient(90deg,rgba(255,255,255,.07) 0 18px,transparent 18px 36px,rgba(0,0,0,.25) 36px 54px,transparent 54px 72px)}html.curtained body{visibility:hidden}</style>
+<script>try{if(sessionStorage.getItem('vc-curtain'))document.documentElement.classList.add('curtained')}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT@0,9..144,300..700,0..100;1,9..144,300..700,0..100&family=Schibsted+Grotesk:ital,wght@0,400..900;1,400..900&family=DM+Mono:wght@400;500&display=swap">
+<meta name="theme-color" content="#121214">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cg transform='rotate(45 16 16)'%3E%3Crect x='5' y='5' width='10' height='10' rx='2' fill='%23ecebe6'/%3E%3Crect x='17' y='5' width='10' height='10' rx='2' fill='%232742a6'/%3E%3Crect x='5' y='17' width='10' height='10' rx='2' fill='%23b8382e'/%3E%3Crect x='17' y='17' width='10' height='10' rx='2' fill='%23d9a441'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="stylesheet" href="assets/css/visio.css">
+<link rel="stylesheet" href="assets/css/fx.css">
+<style>
+  .tool { --left: 236px; --right: 330px; }
+  /* left panel: equal tiles that never wrap unevenly */
+  .tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .pt { display: grid; justify-items: center; gap: 5px; padding: 6px 4px 7px; border-radius: 10px; border: 1px solid var(--cizgi); background: var(--kagit); color: var(--kursun); font-size: 11.5px; font-weight: 600; cursor: pointer; transition: border-color var(--dur), background var(--dur), color var(--dur); min-width: 0; }
+  .pt i { display: block; width: 100%; aspect-ratio: 1.35; border-radius: 6px; background-size: 64px; background-color: var(--keten-2); box-shadow: inset 0 0 0 1px rgba(0,0,0,.08); }
+  .pt span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  .pt:hover { border-color: var(--cizgi-2); color: var(--murekkep); }
+  .pt.on { border-color: var(--murekkep); color: var(--murekkep); background: var(--kagit-2); box-shadow: var(--shadow-1); }
+  .sl { display: grid; gap: 2px; margin-top: 12px; }
+  .sl small { font-size: 11px; color: var(--kursun-2); }
+  .fab { display: grid; grid-template-columns: 52px 1fr; gap: 10px; align-items: center; padding: 6px 8px; border-radius: 10px; cursor: pointer; border: 1px solid transparent; transition: background var(--dur); }
+  .fab:hover { background: var(--keten-2); }
+  .fab.on { background: var(--kagit-2); border-color: var(--murekkep); box-shadow: var(--shadow-1); }
+  .fab canvas { width: 52px; height: 52px; border-radius: 50%; display: block; background: radial-gradient(circle at 40% 35%, #8a8780, #3a3936); box-shadow: 0 6px 10px -6px rgba(0,0,0,.55); }
+  .fab b { display: block; font-size: 13.5px; }
+  .fab small { display: block; color: var(--kursun); font-size: 11.5px; line-height: 1.3; }
+  .stage { background: var(--keten-2); }
+  #gl { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; touch-action: none; }
+  #gl:active { cursor: grabbing; }
+  .light { position: absolute; width: 20px; height: 20px; border-radius: 50%; background: radial-gradient(circle, #fff 40%, #ffe9c4); box-shadow: 0 0 0 4px rgba(255,255,255,.35), 0 0 34px 10px rgba(255,240,210,.55); translate: -50% -50%; cursor: move; z-index: 2; touch-action: none; }
+  .light::after { content: 'ışık'; position: absolute; top: 24px; left: 50%; translate: -50% 0; font-size: 11px; color: var(--kursun); text-shadow: 0 1px 0 var(--keten-2); }
+  .maps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .maps canvas { width: 100%; aspect-ratio: 1; border-radius: 6px; box-shadow: var(--shadow-chip); background: #888; display: block; }
+  .maps small { display: block; font-size: 10.5px; color: var(--kursun); text-align: center; margin-top: 3px; }
+  .k { display: grid; grid-template-columns: 1fr 48px; gap: 8px; align-items: center; }
+  .k label { font-size: 12.5px; font-weight: 600; color: var(--kursun); }
+  .k .mono { text-align: right; font-size: 12px; }
+  .knob small { display: block; font-size: 11px; color: var(--kursun-2); margin-top: -2px; }
+  .nogl { position: absolute; inset: 0; display: none; place-items: center; color: var(--kursun); text-align: center; padding: 20px; }
+  .weaves { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+  .weaves button { height: 30px; border-radius: 7px; border: 1px solid var(--cizgi); background: var(--kagit); font-weight: 600; font-size: 12px; color: var(--kursun); }
+  .weaves button.on { background: var(--murekkep); color: var(--keten); border-color: var(--murekkep); }
+  .drop { position: absolute; left: 50%; bottom: 46px; translate: -50% 0; z-index: 3; font-size: 12px; color: var(--kursun); background: color-mix(in oklab, var(--kagit) 92%, transparent); border: 1px solid var(--cizgi); padding: 5px 12px; border-radius: 999px; opacity: 0; transition: opacity .3s; pointer-events: none; }
+  .drop.on { opacity: 1; }
+  .macro { position: absolute; right: 14px; bottom: 42px; z-index: 3; font-family: var(--font-mono); font-size: 11px; color: var(--kursun); background: color-mix(in oklab, var(--kagit) 92%, transparent); border: 1px solid var(--cizgi); padding: 4px 9px; border-radius: 7px; }
+</style>
+<style>
+  /* embedded in the landing page: no app chrome, the tool fills the frame */
+  .topbar, .vc-nav, header.topbar { display: none !important; }
+  .app { padding-top: 0 !important; }
+  .tool { height: 100vh !important; --nav-h: 0px; }
+  .emb-hint { position: absolute; left: 50%; bottom: 52px; translate: -50% 0; z-index: 4; padding: 7px 14px; border-radius: 999px; font: 600 12px/1 system-ui, sans-serif; color: #fff; background: rgba(20, 20, 24, .72); backdrop-filter: blur(8px); pointer-events: none; transition: opacity .4s; }
+  body.act .emb-hint { opacity: 0; }
+</style>
+</head>
+<body data-page="fabric" data-shell="none">
+<div class="app">
+<main>
+<div class="tool">
+  <aside>
+    <div class="aside-head">Hazır kumaşlar</div>
+    <div class="aside-sec" id="fabs" style="display:grid;gap:2px"></div>
+    <div class="aside-sec"><h4>Desen</h4><div class="tiles" id="pats">
+      <button class="pt on" data-p="n" title="Kumaşın kendi iplik rengi"><i id="natSw"></i><span>Doğal</span></button><button class="pt" data-p="0"><i></i><span>Buta</span></button><button class="pt" data-p="1"><i></i><span>Damask</span></button>
+      <button class="pt" data-p="2"><i></i><span>İkat</span></button><button class="pt" data-p="3"><i></i><span>Botanik</span></button>
+    </div></div>
+    <div class="aside-sec"><h4>Sahne</h4><div class="tiles" id="envSeg">
+      <button class="pt on" data-e="0"><i style="background:radial-gradient(70% 60% at 30% 25%, #fbfaf6, #b9b7b0 55%, #6d6b66)"></i><span>Stüdyo</span></button><button class="pt" data-e="1"><i style="background:radial-gradient(60% 50% at 35% 20%, #fffbe9, #cfe0f5 45%, #7f9cc7)"></i><span>Gün ışığı</span></button><button class="pt" data-e="2"><i style="background:radial-gradient(60% 55% at 30% 30%, #ffd59a, #c8703f 50%, #3b2a44)"></i><span>Akşam</span></button>
+    </div>
+      <div class="sl"><div class="k"><label for="ki">Işık gücü</label><span class="mono" id="kiT">1.00</span></div><input class="range" id="ki" type="range" min="0" max="2" step=".05" value="1"></div>
+      <div class="sl"><div class="k"><label for="ks">Gölge yumuşaklığı</label><span class="mono" id="ksT">0.35</span></div><input class="range" id="ks" type="range" min="0" max="1" step=".05" value=".35"><small>ışık kaynağının boyu: büyük ışık, yumuşak gölge</small></div></div>
+    <div class="aside-sec"><div class="sl" style="margin:0"><div class="k"><label for="zoom">Yakınlaştırma</label><span class="mono" id="zoomT">1×</span></div><input class="range" id="zoom" type="range" min="0" max="1" step=".005" value="0"><small>Tekerlek de çalışır; en yakında tek tek iplikler ve lifler görünür.</small></div></div>
+  </aside>
+  <div class="stage" id="stage">
+    <canvas id="gl"></canvas>
+    <div class="nogl" id="nogl"><div><b>WebGL 2 açılamadı.</b><br>Tarayıcınızda donanım hızlandırma kapalı olabilir.</div></div>
+    <div class="light" id="light" style="left:18%;top:20%" title="Işığı sürükleyin"></div>
+    <div class="toolbar"><button class="on" data-m="0">Kumaş küresi</button><button data-m="1">Dökümlü kumaş</button><button data-m="2">Düz numune</button><span class="sep"></span><button id="spin">Döndür</button><button id="keyBtn" class="on" title="Ana ışığı aç/kapat (L)">Işık</button><button id="redrop" hidden title="Kumaşı yeniden bırak">Yeniden dök</button><button id="reset">Sıfırla</button></div>
+    <div class="macro" id="macro">1:1</div>
+    <div class="drop" id="dropMsg">Kumaş dökülüyor…</div>
+    <div class="statusbar"><span id="fname">Pamuk poplin</span><span id="fspec"></span><span id="res">—</span><span style="margin-left:auto">Sürükle: çevir · tekerlek: ipliğe kadar yaklaş · ışık topunu taşı</span></div>
+  </div>
+  <aside>
+    <div class="aside-head">Fiziksel kumaş ayarları</div>
+    <div class="aside-sec"><h4>Örgü yapısı</h4><div class="weaves" id="weaves"><button data-w="0">Bezayağı</button><button data-w="1">Dimi</button><button data-w="2">Saten</button><button data-w="3">Krep</button><button data-w="4">Kadife (hav)</button><button data-w="5">Jakar</button></div></div>
+    <div class="aside-sec" id="knobs" style="display:grid;gap:10px"></div>
+    <div class="aside-sec"><h4>Üretilen haritalar <span class="faint" style="font-weight:500">(yakın plan)</span></h4><div class="maps"><div><canvas id="m1"></canvas><small>Renk</small></div><div><canvas id="m2"></canvas><small>Normal</small></div><div><canvas id="m3"></canvas><small>Pürüzlülük</small></div><div><canvas id="m4"></canvas><small>Ortam ışığı</small></div></div></div>
+    <div class="aside-sec"><h4>Kütüphaneye kaydet</h4><div class="field"><label>Kumaş adı</label><input class="input" id="sname" placeholder="Örn. Vizon kadife 320 g"></div><div class="field" style="margin-top:8px"><label>Kategori</label><select class="input"><option>Genel tekstil</option><option>Döşemelik</option><option>Giyimlik</option><option>Perdelik</option></select></div><button class="btn btn-primary" style="width:100%;margin-top:10px" id="save">Kumaş profilini kaydet</button></div>
+  </aside>
+</div>
+</main>
+</div>
+<script src="assets/js/patterns.js"></script>
+<script src="assets/js/tcx.js"></script>
+<script src="assets/js/visio.js"></script>
+<script src="assets/js/fx.js"></script>
+<script src="assets/js/fabric-lib.js"></script>
+
+<!-- ── shaders ───────────────────────────────────────────────── -->
+<script id="vs" type="x-shader/x-vertex">#version 300 es
+in vec3 aPos; in vec3 aNrm; in vec2 aUv; in float aAo;
+uniform mat4 uVP, uLightVP;
+out vec3 vPos; out vec3 vNrm; out vec2 vUv; out float vAo; out vec4 vLs;
+void main(){ vPos = aPos; vNrm = aNrm; vUv = aUv; vAo = aAo; vLs = uLightVP * vec4(aPos + aNrm * .012, 1.0); gl_Position = uVP * vec4(aPos, 1.0); }
+</script>
+<script id="vsDepth" type="x-shader/x-vertex">#version 300 es
+in vec3 aPos; uniform mat4 uLightVP;
+void main(){ gl_Position = uLightVP * vec4(aPos, 1.0); }
+</script>
+<script id="fsDepth" type="x-shader/x-fragment">#version 300 es
+precision mediump float; out vec4 o; void main(){ o = vec4(1.0); }
+</script>
+<script id="fs" type="x-shader/x-fragment">#version 300 es
+precision highp float;
+in vec3 vPos; in vec3 vNrm; in vec2 vUv; in float vAo; in vec4 vLs;
+out vec4 outColor;
+uniform vec3 uCam, uL, uBg;
+uniform int uEnv, uType, uEdge, uOut;
+uniform bool uKey, uHasPat, uFloor, uDark;
+uniform float uKeyI, uKeySize, uExpo;
+uniform highp sampler2DShadow uShadow;
+uniform sampler2D uPat, uStruct;
+uniform float uDensity, uRelief, uRough, uSheen, uTint, uMetal, uFuzz, uSlub, uAO, uAbraj, uRepeat, uTrans, uGap;
+uniform vec3 uWarp, uWeft, uMetalCol;
+uniform vec2 uEdgeSize;
+uniform vec4 uContact;            // floor contact shadow: xz centre, radius, strength
+uniform vec3 uFabCol;             // average yarn colour, for the tinted shadow of sheer cloth
+#define PI 3.14159265
+
+float hash(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * .1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }
+float vnoise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f);
+  return mix(mix(hash(i), hash(i+vec2(1,0)), f.x), mix(hash(i+vec2(0,1)), hash(i+vec2(1,1)), f.x), f.y); }
+float fbm(vec2 p){ float s = 0.0, a = .5; for (int i = 0; i < 4; i++) { s += a * vnoise(p); p = p * 2.03 + 17.1; a *= .5; } return s; }
+vec3 aces(vec3 x){ return clamp((x*(2.51*x+0.03))/(x*(2.43*x+0.59)+0.14), 0.0, 1.0); }
+float lum(vec3 c){ return dot(c, vec3(.2126, .7152, .0722)); }
+
+// ── weave structures: 1 where the warp (lengthwise yarn) lies on top ──────────
+float up(vec2 id){
+  if (uType == 0) return mod(id.x + id.y, 2.0);                                   // plain (bezayağı)
+  if (uType == 1) return mod(id.x + id.y, 4.0) < 2.5 ? 1.0 : 0.0;                 // 3/1 twill (dimi, denim)
+  if (uType == 2) return mod(id.x * 2.0 + id.y, 5.0) < .5 ? 0.0 : 1.0;            // 5-end satin, warp floats
+  if (uType == 3) return step(.5, hash(id * 1.37 + .5));                          // crepe: irregular interlacing
+  if (uType == 5) {                                                               // jacquard: figure in satin, ground in weft twill
+    float fig = textureLod(uStruct, (id + .5) / uDensity / uRepeat, 0.0).r;
+    if (fig > .5) return mod(id.x * 2.0 + id.y, 5.0) < .5 ? 0.0 : 1.0;
+    return mod(id.x * 3.0 + id.y, 8.0) < .5 ? 1.0 : 0.0;                         // ground: 8-end weft-faced satin
+  }
+  return 1.0;
+}
+
+struct Yarn { float h; vec3 n; vec3 t; float warp; float yid; float cav; float met; float fib; float gap; };
+
+Yarn weave(vec2 uv){
+  Yarn o; vec2 tt = uv * uDensity; vec2 id = floor(tt), f = fract(tt);
+  if (uType == 4) {   // velvet: a dense pile of cut fibres, no interlacing visible; brushed and crushed patches
+    float n1 = vnoise(tt * 2.3), n2 = vnoise(tt * 6.1 + 3.0), n3 = vnoise(tt * 13.0);
+    o.h = .45 + .35 * n1 + .2 * n3;
+    o.n = normalize(vec3((n2 - .5) * .9, (n3 - .5) * .9, 1.0 / max(uRelief, .04)));
+    o.t = vec3(0.0, 1.0, 0.0); o.warp = 1.0; o.yid = hash(floor(tt * 1.5)); o.cav = .7 + .3 * n1; o.met = 0.0; o.fib = n3; o.gap = 0.0;
+    return o;
+  }
+  float top = up(id); bool warp = top > .5;
+  // length of the float this yarn makes over the crossing yarns (long in satin, short in plain weave)
+  float a0 = 0.0, a1 = 0.0; bool s0 = true, s1 = true;
+  for (int k = 1; k <= 4; k++) {
+    vec2 dk = warp ? vec2(0.0, float(k)) : vec2(float(k), 0.0);
+    if (s1 && up(id + dk) == top) a1 = float(k); else s1 = false;
+    if (s0 && up(id - dk) == top) a0 = float(k); else s0 = false;
+  }
+  float along = warp ? f.y : f.x, across = warp ? f.x : f.y;
+  float yarn = warp ? id.x : id.y, alongAbs = warp ? tt.y : tt.x;
+  float sl = vnoise(vec2(yarn * 7.31, alongAbs * .21)) - .5;                     // slub: thick & thin places
+  float w = (1.0 - uGap) * (1.0 + uSlub * sl * 1.1);
+  float wob = uSlub * (vnoise(vec2(yarn * 3.7, alongAbs * .45)) - .5) * .3;
+  float c = (across - .5 - wob) / (w * .5);
+  float s = (along + a0) / (a0 + a1 + 1.0);
+  float arch = pow(max(sin(PI * s), 0.0), .5);
+  float prof = pow(max(0.0, 1.0 - c * c), .38);                                   // yarns are flattened ovals, not tubes
+  bool inY = abs(c) < 1.0;
+  float other = ((warp ? f.y : f.x) - .5) / ((1.0 - uGap) * .5);                 // the crossing yarn seen in the gaps
+  float under = sqrt(max(0.0, 1.0 - other * other)) * .3;
+  float twist = sin((alongAbs * 2.4 + c * .45 + hash(vec2(yarn, 7.0)) * 6.283) * 6.283);   // ply twist striations
+  float fib = vnoise(vec2(alongAbs * 30.0 + c * 3.0, (across + yarn) * 11.0)) * .7 + vnoise(vec2(alongAbs * 71.0, (across + yarn) * 23.0)) * .3;   // individual fibres
+  o.h = inY ? prof * (.62 + .38 * arch) + .1 * twist * prof + .08 * (fib - .5) : under;
+  float dc = inY ? -c * 1.4 * (.62 + .38 * arch) + .5 * twist * prof : 0.0;
+  float ds = inY ? 1.2 * cos(PI * s) * prof / (a0 + a1 + 1.0) + .6 * (fib - .5) : 0.0;
+  vec3 nY = normalize(vec3(-dc * 1.6, -ds * 1.8, 1.0 / max(uRelief, .04)));
+  o.n = warp ? nY : vec3(nY.y, nY.x, nY.z);
+  vec3 tY = normalize(vec3(-dc * .15, 1.0, ds * 1.2 * uRelief));
+  o.t = warp ? tY : vec3(tY.y, tY.x, tY.z);
+  o.warp = inY ? (warp ? 1.0 : 0.0) : (warp ? 0.0 : 1.0);
+  o.yid = hash(vec2(yarn, warp ? 1.0 : 2.0));
+  o.cav = inY ? .5 + .5 * prof * (.55 + .45 * arch) : .18;
+  o.gap = inY ? 0.0 : 1.0;
+  o.met = (inY && !warp && hash(vec2(id.y, 9.1)) < uMetal * .5) ? 1.0 : 0.0;
+  o.fib = fib;
+  return o;
+}
+
+// ── environment: seamless studio with two softboxes (prefiltered by roughness) ──
+vec3 envColor(vec3 d, float rough){
+  vec3 sky, hor, flo, b1, b2, d1, d2;
+  if (uEnv == 0) { sky = vec3(.42,.44,.48); hor = vec3(.30,.29,.28); flo = vec3(.12,.11,.10); b1 = vec3(2.6,2.5,2.35); b2 = vec3(.9,1.0,1.2); d1 = normalize(vec3(-.6,.75,.45)); d2 = normalize(vec3(.85,.3,.35)); }
+  else if (uEnv == 1) { sky = vec3(.55,.66,.85); hor = vec3(.72,.70,.64); flo = vec3(.22,.19,.15); b1 = vec3(4.0,3.8,3.4); b2 = vec3(.5,.6,.85); d1 = normalize(vec3(-.4,.85,.3)); d2 = normalize(vec3(.9,.2,.3)); }
+  else { sky = vec3(.14,.11,.13); hor = vec3(.42,.24,.14); flo = vec3(.07,.05,.04); b1 = vec3(3.0,1.8,1.0); b2 = vec3(.35,.38,.7); d1 = normalize(vec3(-.75,.35,.55)); d2 = normalize(vec3(.7,.5,.4)); }
+  float up = d.y * .5 + .5;
+  vec3 c = mix(flo, mix(hor, sky, smoothstep(.5, 1.0, up)), smoothstep(.3, .55, up));
+  float w = mix(.015, .55, rough);
+  c += b1 * smoothstep(.9 - w, .975, dot(d, d1)) * mix(1.0, .3, rough);
+  c += b2 * smoothstep(.84 - w, .96, dot(d, d2)) * mix(1.0, .3, rough);
+  return c;
+}
+vec3 envIrr(vec3 n){ return envColor(n, 1.0) * .28; }
+vec3 keyColor(){ return uEnv == 2 ? vec3(1.0,.72,.48) : uEnv == 1 ? vec3(1.0,.97,.92) : vec3(1.0,.95,.88); }
+
+const vec2 PD[16] = vec2[16](vec2(-.942,-.399), vec2(.946,-.769), vec2(-.094,-.929), vec2(.345,.294), vec2(-.916,.458), vec2(-.815,-.879), vec2(-.383,.277), vec2(.975,.756), vec2(.443,-.975), vec2(.537,-.474), vec2(-.265,-.418), vec2(.792,.191), vec2(-.242,.997), vec2(-.814,.914), vec2(.200,.786), vec2(.144,-.141));
+float shadowAt(vec3 Ng, vec3 L){
+  vec3 lp = vLs.xyz / vLs.w * .5 + .5;
+  if (lp.x < 0.0 || lp.x > 1.0 || lp.y < 0.0 || lp.y > 1.0 || lp.z > 1.0) return 1.0;
+  float bias = .0008 + .0025 * (1.0 - abs(dot(Ng, L)));
+  float r = (2.5 + uKeySize * 55.0) / 2048.0, acc = 0.0;
+  float rot = hash(gl_FragCoord.xy) * 6.283; mat2 R = mat2(cos(rot), sin(rot), -sin(rot), cos(rot));
+  for (int i = 0; i < 16; i++) acc += texture(uShadow, vec3(lp.xy + R * PD[i] * r, lp.z - bias));
+  return acc / 16.0;
+}
+
+void main(){
+  vec3 L = normalize(uL); float keyOn = uKey ? 1.0 : 0.0;
+  vec3 Ng = normalize(vNrm);
+  // ── studio floor: seamless paper, catches the shadow, melts into the background ──
+  if (uFloor) {
+    float sh0 = shadowAt(vec3(0,1,0), L); float sh = mix(1.0, mix(sh0, 1.0, uTrans * .55), keyOn);
+    vec3 tintSh = mix(vec3(1.0), uFabCol / max(lum(uFabCol), .05) * .9, (1.0 - sh0) * uTrans * .7 * keyOn);
+    float d = length(vPos.xz - uContact.xy);
+    float contact = 1.0 - uContact.w * exp(-pow(max(d, 0.0) / uContact.z, 2.0) * 2.2);
+    vec3 base = uBg * (uDark ? 1.15 : 1.0);
+    vec3 c = base * mix(1.0, .42 + .58 * sh, .8 * keyOn * min(uKeyI, 1.3)) * contact * tintSh;
+    float fade = smoothstep(2.0, 9.0, length(vPos.xz));
+    outColor = vec4(mix(c, uBg, fade), 1.0); return;
+  }
+  if (!gl_FrontFacing) Ng = -Ng;
+  vec3 V = normalize(uCam - vPos);
+  vec2 uv = vUv;
+
+  // tangent frame from screen derivatives (works for every mesh, any uv layout)
+  vec3 dp1 = dFdx(vPos), dp2 = dFdy(vPos); vec2 du1 = dFdx(uv), du2 = dFdy(uv);
+  vec3 dp2p = cross(dp2, Ng), dp1p = cross(Ng, dp1);
+  vec3 T = dp2p * du1.x + dp1p * du2.x, B = dp2p * du1.y + dp1p * du2.y;
+  float im = inversesqrt(max(max(dot(T,T), dot(B,B)), 1e-14)); T *= im; B *= im;
+
+  // anti-aliasing of the weave: where a thread spans only a few pixels the pattern is supersampled (4 taps),
+  // and where it is smaller than a pixel it fades into its mean — no moiré ripples on the ball
+  vec2 fwt = fwidth(uv * uDensity); float fpx = max(fwt.x, fwt.y);
+  float lod = smoothstep(.22, .62, fpx);
+  Yarn y = weave(uv);
+  if (fpx > .1 && lod < 1.0) {
+    vec2 ox = dFdx(uv) * .3, oy = dFdy(uv) * .3;
+    Yarn y1 = weave(uv + ox + oy), y2 = weave(uv - ox + oy), y3 = weave(uv + ox - oy);
+    y.n = normalize(y.n + y1.n + y2.n + y3.n); y.h = (y.h + y1.h + y2.h + y3.h) * .25; y.cav = (y.cav + y1.cav + y2.cav + y3.cav) * .25;
+    y.warp = (y.warp + y1.warp + y2.warp + y3.warp) * .25; y.gap = (y.gap + y1.gap + y2.gap + y3.gap) * .25; y.met = (y.met + y1.met + y2.met + y3.met) * .25;
+    y.fib = (y.fib + y1.fib + y2.fib + y3.fib) * .25; y.t = normalize(y.t + y1.t + y2.t + y3.t);
+  }
+  vec3 tTS0 = vec3(0.0, 1.0, 0.0);
+  float figure = uType == 5 ? texture(uStruct, uv / uRepeat).r : 0.0;
+  float cover = uType == 0 || uType == 3 ? .5 : uType == 1 ? .8 : uType == 2 ? .8 : uType == 4 ? 1.0 : mix(.125, .8, step(.5, figure));
+  y.warp = mix(y.warp, cover, lod);
+  vec3 nTS = normalize(mix(y.n, vec3(0,0,1), lod));
+  // macro relief that stays visible from afar: velvet's brushed / crushed pile, crepe's pebble
+  if (uType == 4) {
+    vec2 q = uv * .42; float c0 = fbm(q), cx = fbm(q + vec2(.05, 0.0)) - c0, cy = fbm(q + vec2(0.0, .05)) - c0;
+    nTS = normalize(nTS + vec3(-cx, -cy, 0.0) * 6.0 * (.3 + uRelief));
+    tTS0 = normalize(vec3((c0 - .5) * 1.6, 1.0, 0.0));
+  }
+  if (uType == 3) {
+    vec2 q = uv * uDensity * .28; float pf = fwidth(q.x) + fwidth(q.y); float k = 1.0 - smoothstep(.4, 1.2, pf);
+    float pb = fbm(q), px = fbm(q + vec2(.06, 0.0)) - pb, py = fbm(q + vec2(0.0, .06)) - pb;
+    nTS = normalize(nTS + vec3(-px, -py, 0.0) * 10.0 * uRelief * k); y.cav *= mix(1.0, .72 + .28 * pb, k);
+  }
+  float cav = mix(y.cav, .74 - .22 * uRelief, lod);
+  float h = mix(y.h, .5, lod);
+  vec3 tTS = normalize(mix(y.t, tTS0, lod));
+  // yarn-scale mottling that survives at any distance (cloth is never one flat colour)
+  float mott = (fbm(uv * .9) - .5) * .09 + (vnoise(uv * 3.1) - .5) * .05;
+
+  // ── edges: ball seams, hems, pinked swatch edges ──
+  float stitch = 0.0;
+  if (uEdge > 0) {
+    vec2 e = min(uv, uEdgeSize - uv); float d = min(e.x, e.y); float alongE = e.x < e.y ? uv.y : uv.x;
+    vec2 inward = e.x < e.y ? vec2(uv.x < uEdgeSize.x * .5 ? 1.0 : -1.0, 0.0) : vec2(0.0, uv.y < uEdgeSize.y * .5 ? 1.0 : -1.0);
+    if (uEdge == 1) {          // panel seam: the cloth dips into the seam, a running stitch beside it
+      float g = 1.0 - smoothstep(0.0, .28, d);
+      nTS = normalize(nTS + vec3(inward * g * 1.3, 0.0)); cav *= 1.0 - .6 * g;
+      float sd = abs(d - .42);
+      stitch = step(.42, fract(alongE / .34)) * (1.0 - smoothstep(.035, .065, sd));
+      if (stitch > 0.0) nTS = normalize(nTS + vec3(-inward * sign(d - .42) * .8, 0.0));
+    } else if (uEdge == 2) {   // hem: folded edge, slightly raised, stitched
+      float fold = 1.0 - smoothstep(.0, .12, d);
+      float ridge = exp(-pow((d - .95) / .08, 2.0));
+      nTS = normalize(nTS + vec3(-inward * (fold * 1.4) + inward * ridge * .0, 0.0) + vec3(inward * sign(d - .95) * ridge * .9, 0.0));
+      cav *= 1.0 - .35 * ridge - .3 * fold;
+      stitch = step(.45, fract(alongE / .3)) * (1.0 - smoothstep(.03, .06, abs(d - .62)));
+    } else {                   // pinking shears: a zigzag cut, a few loose fibres at the teeth
+      float tooth = .24 * (1.0 - abs(fract(alongE / .55) * 2.0 - 1.0));
+      float z = d - tooth;
+      if (z < 0.0) { if (z > -.06 && y.fib > .78) { cav *= .7; } else discard; }
+      cav *= mix(.75, 1.0, smoothstep(0.0, .25, z));
+    }
+  }
+
+  // ── colour: native yarns or the print, dye uptake, heather, abraj ──
+  vec3 nat = mix(uWeft, uWarp, y.warp);
+  // a print is ink in fibres: edges bleed a touch, coverage is a little uneven, and the yarn tone shows through
+  vec3 ink = pow(texture(uPat, uv / uRepeat + (vec2(vnoise(uv * 6.0), vnoise(uv * 6.0 + 9.0)) - .5) * .0025, 1.2).rgb, vec3(2.2));
+  ink *= 1.0 + (fbm(uv * 2.2) - .5) * .08;
+  vec3 alb = uHasPat ? ink * mix(vec3(1.0), nat / max(lum(nat), .05) * .25 + .75, .25) : nat;
+  if (uHasPat && uType == 4) alb = pow(alb, vec3(1.3)) * 1.05;              // pile drinks the dye: deeper print
+  if (uHasPat && !gl_FrontFacing) alb = mix(alb, nat * .85 + .08, .55);       // the back of a print is paler
+  float micro = 1.0 - lod;
+  alb *= 1.0 + ((y.yid - .5) * .18 + (y.fib - .5) * .14) * micro;
+  alb *= 1.0 + uSlub * .22 * (vnoise(vec2(y.yid * 40.0, uv.y * .5 + uv.x * .5)) - .5) * micro;
+  float ab = (vnoise(vec2(3.1, uv.y * .55)) - .5) * 1.0 + (fbm(uv * .13) - .5) * 1.1 + (vnoise(vec2(7.7, uv.y * 4.0)) - .5) * .35;
+  alb *= max(0.0, 1.0 + uAbraj * ab) * (1.0 + mott * (.6 + uSlub));
+  alb *= mix(1.0, .78 + .34 * h, micro * min(uRelief * 1.3, 1.0));
+  alb *= mix(1.0, .55, y.gap * micro);
+  alb = mix(alb, nat * .55, stitch * .8);
+  alb = clamp(alb, 0.0, 1.0);
+  float metal = y.met * micro;
+  if (metal > 0.0) alb = mix(alb, uMetalCol * .25, metal);
+
+  vec3 N = normalize(T * nTS.x + B * nTS.y + Ng * nTS.z);
+  vec3 Ty = normalize(T * tTS.x + B * tTS.y + Ng * tTS.z); Ty = normalize(Ty - N * dot(Ty, N) + 1e-5);
+  vec3 H = normalize(L + V);
+  float NdL = dot(N, L), NdLc = max(NdL, 0.0), NdV = max(dot(N, V), 1e-3), NdH = max(dot(N, H), 0.0), VdH = max(dot(V, H), 0.0);
+  float NgL = dot(Ng, L);
+  float rough = clamp(uRough + (.05 + .12 * uRelief) * lod * (uType == 2 ? .4 : 1.0), .05, 1.0);
+  float a = rough * rough;
+  float ao = vAo * mix(1.0, cav, uAO);
+  float sh = keyOn > 0.0 ? shadowAt(Ng, L) : 0.0;
+  vec3 keyC = keyColor() * uKeyI * 3.5 * keyOn;
+
+  // velvet reads dark where you look straight in and light at grazing angles; brushing direction shifts it
+  float pile = uType == 4 ? mix(.5, 1.25, pow(1.0 - NdV, 1.5)) * (1.0 + .3 * dot(normalize(V - N * dot(V, N) + 1e-5), Ty)) : 1.0;
+
+  // diffuse with wrap: fibres scatter light a little past the terminator
+  float wrap = .15 + .35 * uFuzz + .2 * uTrans;
+  float dif = max(0.0, (NdL + wrap) / (1.0 + wrap)) / (1.0 + wrap);
+  vec3 col = alb * dif / PI * keyC * sh * pile;
+  // light through the cloth from behind (thin silk glows, denim does not)
+  float back = max(0.0, -NgL) * uTrans * (1.0 - .6 * h);
+  col += alb * sqrt(alb) * keyC * back * sh * .45;
+
+  // yarn highlights (Kajiya-Kay, two lobes): each float catches light along its length
+  vec3 F0 = mix(vec3(.06), uMetalCol, metal);
+  vec3 F = F0 + (1.0 - F0) * pow(1.0 - VdH, 5.0);
+  vec3 spec = vec3(0.0);
+  if (uType == 4) {
+    float a2 = max(a * a, .02); float dn = NdH * NdH * (a2 - 1.0) + 1.0; spec = F * a2 / (PI * dn * dn) * NdLc * .08;
+  } else {
+    float p = clamp(2.0 / (a * a + 1e-4) - 2.0, 3.0, 600.0);
+    float TdH = dot(Ty, H), D1 = (p + 2.0) / (2.0 * PI) * pow(sqrt(max(0.0, 1.0 - TdH * TdH)), p);
+    vec3 T2 = normalize(Ty + N * .22); float TdH2 = dot(T2, H);
+    float p2 = p * .45, D2 = (p2 + 2.0) / (2.0 * PI) * pow(sqrt(max(0.0, 1.0 - TdH2 * TdH2)), p2);
+    float masking = mix(.35 + .65 * h, 1.0, lod);
+    float gloss = .3 + 3.2 * (1.0 - rough) * (1.0 - rough);
+    vec3 tintG = mix(vec3(1.0), clamp(alb / max(lum(alb), .04) * .8, 0.0, 2.5), uTint * .7);
+    spec = (F * D1 * .55 * tintG + F * D2 * alb * 2.2) * NdLc * masking * .3 * gloss;
+  }
+  if (metal > 0.0) {   // lurex: a metal foil yarn, sharp and coloured, with glitter
+    float am = .06, dn = NdH * NdH * (am - 1.0) + 1.0;
+    float glint = pow(hash(floor(uv * uDensity * 3.0)), 24.0) * pow(NdH, 40.0) * 9.0;
+    spec += metal * (F0 + (1.0 - F0) * pow(1.0 - VdH, 5.0)) * (am / (PI * dn * dn) * .25 + glint) * NdLc;
+  }
+  col += spec * keyC * sh;
+
+  // sheen (Charlie): the soft halo along silhouettes that says "cloth"
+  float sa = mix(.22, .75, rough), inv = 1.0 / sa, s2 = max(1.0 - NdH * NdH, 0.0);
+  float Dc = (2.0 + inv) * pow(s2, inv * .5) / (2.0 * PI);
+  float Vs = 1.0 / (4.0 * (NdLc + NdV - NdLc * NdV) + 1e-3);
+  vec3 tintC = alb / max(lum(alb), .04) * .5;
+  vec3 sheenC = mix(vec3(1.0), clamp(tintC, 0.0, 2.0), uTint);
+  col += uSheen * Dc * Vs * sheenC * NdLc * keyC * sh * (uType == 4 ? .55 : 1.3);
+  // fuzz: stray fibres catch the rim light
+  float rim = pow(1.0 - NdV, 3.0);
+  col += uFuzz * rim * (alb * .6 + .08) * (NdLc * .6 + .25) * keyC * sh * .5;
+
+  // ambient from the studio
+  vec3 irr = envIrr(N);
+  col += alb * irr * ao * pile;
+  vec3 R = reflect(-V, N);
+  float Fe = .04 + .96 * pow(1.0 - NdV, 5.0);
+  col += envColor(R, rough) * mix(vec3(Fe), uMetalCol * .8, metal) * (1.0 - rough * .8) * ao * (uType == 4 ? .15 : .55);
+  col += uSheen * irr * sheenC * pow(1.0 - NdV, 3.0) * ao * (uType == 4 ? 1.1 : .9);
+  col += uFuzz * rim * irr * (alb + .1) * .6 * ao;
+
+  if (uOut == 1) { outColor = vec4(pow(alb, vec3(1.0/2.2)), 1.0); return; }
+  if (uOut == 2) { outColor = vec4(nTS * .5 + .5, 1.0); return; }
+  if (uOut == 3) { outColor = vec4(vec3(rough * (.85 + .3 * (1.0 - h))), 1.0); return; }
+  if (uOut == 4) { outColor = vec4(vec3(ao), 1.0); return; }
+  col = aces(col * uExpo);
+  outColor = vec4(pow(col, vec3(1.0/2.2)), 1.0);
+}
+</script>
+
+<script id="clothWorker" type="text/plain">
+'use strict';
+/* Cloth simulation (runs in a Web Worker, so the page never waits for it).
+   Position-based dynamics on a 60×60 particle grid: stretch, shear and bending constraints,
+   ball and table collisions with friction, and self-collision so folds do not pass through each other.
+   Each frame the grid is refined to 119×119 (4-point subdivision), with normals and fold occlusion. */
+const CN = 60, CS = 4.4, CM = CN * 2 - 1, H = CS / (CN - 1), BALL_R = .9, FLOOR_Y = -.9, N = CN * CN;
+const p = new Float32Array(N * 3), q = new Float32Array(N * 3);
+let stiff = .3, t = 0, still = 0, active = false, timer = 0, last = 0, pendingFinal = false, ema = 1;
+const a = [], b = [], r = [], k = [];
+const add = (i0, j0, i1, j1, kd) => { if (i1 >= CN || j1 >= CN || j1 < 0) return; a.push(j0 * CN + i0); b.push(j1 * CN + i1); r.push(H * Math.hypot(i1 - i0, j1 - j0)); k.push(kd); };
+for (let j = 0; j < CN; j++) for (let i = 0; i < CN; i++) { add(i, j, i + 1, j, 0); add(i, j, i, j + 1, 0); add(i, j, i + 1, j + 1, 1); add(i, j, i + 1, j - 1, 1); add(i, j, i + 2, j, 2); add(i, j, i, j + 2, 2); }
+const A = Int32Array.from(a), B = Int32Array.from(b), REST = Float32Array.from(r), KIND = Uint8Array.from(k);
+
+// self-collision: particles hashed into cells one cloth-thickness wide; layers are pushed a thickness apart
+const TH = H * .9, HS = 8192, cnt = new Int32Array(HS), start = new Int32Array(HS + 1), cur = new Int32Array(HS), idx = new Int32Array(N), key = new Int32Array(N);
+const hc = (x, y, z) => (((x * 73856093) ^ (y * 19349663) ^ (z * 83492791)) >>> 0) % HS;
+function selfCollide() {
+  cnt.fill(0);
+  for (let i = 0; i < N; i++) { const kk = hc(Math.floor(p[i * 3] / TH), Math.floor(p[i * 3 + 1] / TH), Math.floor(p[i * 3 + 2] / TH)); key[i] = kk; cnt[kk]++; }
+  start[0] = 0; for (let h = 0; h < HS; h++) start[h + 1] = start[h] + cnt[h];
+  cur.set(start.subarray(0, HS)); for (let i = 0; i < N; i++) idx[cur[key[i]]++] = i;
+  const T2 = TH * TH;
+  for (let i = 0; i < N; i++) {
+    const xi = p[i * 3], yi = p[i * 3 + 1], zi = p[i * 3 + 2], cx = Math.floor(xi / TH), cy = Math.floor(yi / TH), cz = Math.floor(zi / TH), ii = i % CN, ji = (i / CN) | 0;
+    for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) for (let dz = -1; dz <= 1; dz++) {
+      const h = hc(cx + dx, cy + dy, cz + dz);
+      for (let m = start[h]; m < start[h + 1]; m++) {
+        const j = idx[m]; if (j <= i) continue;
+        const ij = j % CN, jj = (j / CN) | 0; if (Math.abs(ij - ii) <= 2 && Math.abs(jj - ji) <= 2) continue;   // neighbours on the grid are meant to be close
+        const ex = p[j * 3] - p[i * 3], ey = p[j * 3 + 1] - p[i * 3 + 1], ez = p[j * 3 + 2] - p[i * 3 + 2], d2 = ex * ex + ey * ey + ez * ez;
+        if (d2 >= T2 || d2 < 1e-12) continue;
+        const d = Math.sqrt(d2), s = (TH - d) / d * .5;
+        p[i * 3] -= ex * s; p[i * 3 + 1] -= ey * s; p[i * 3 + 2] -= ez * s; p[j * 3] += ex * s; p[j * 3 + 1] += ey * s; p[j * 3 + 2] += ez * s;
+      }
+    }
+  }
+}
+function collideWorld() {
+  const R = BALL_R + .025, fy = FLOOR_Y + .012;
+  for (let i = 0; i < N * 3; i += 3) {
+    const x = p[i], y = p[i + 1], z = p[i + 2], d = Math.sqrt(x * x + y * y + z * z);
+    if (d < R) { const s = R / d; p[i] = x * s; p[i + 1] = y * s; p[i + 2] = z * s; q[i] += (p[i] - q[i]) * .45; q[i + 1] += (p[i + 1] - q[i + 1]) * .45; q[i + 2] += (p[i + 2] - q[i + 2]) * .45; }
+    if (p[i + 1] < fy) { p[i + 1] = fy; q[i] += (p[i] - q[i]) * .7; q[i + 2] += (p[i + 2] - q[i + 2]) * .7; q[i + 1] = fy; }
+  }
+}
+function step(dt) {
+  const g = -9.0 * dt * dt, damp = .988; let sumV = 0;
+  for (let i = 0; i < N * 3; i += 3) {
+    const vx = (p[i] - q[i]) * damp, vy = (p[i + 1] - q[i + 1]) * damp, vz = (p[i + 2] - q[i + 2]) * damp;
+    q[i] = p[i]; q[i + 1] = p[i + 1]; q[i + 2] = p[i + 2];
+    p[i] += vx; p[i + 1] += vy + g; p[i + 2] += vz;
+    sumV += vx * vx + vy * vy + vz * vz;
+  }
+  const K0 = 1, K1 = .9, K2 = .012 + Math.pow(stiff, 1.5) * .9;
+  for (let it = 0; it < 9; it++) {
+    for (let c = 0; c < A.length; c++) {
+      const ia = A[c] * 3, ib = B[c] * 3, dx = p[ib] - p[ia], dy = p[ib + 1] - p[ia + 1], dz = p[ib + 2] - p[ia + 2];
+      const d = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-6, rr = REST[c], kd = KIND[c];
+      const s = (d - rr) / d * .5 * (kd === 2 ? (d > rr ? 1 : K2) : kd === 1 ? K1 : K0);
+      p[ia] += dx * s; p[ia + 1] += dy * s; p[ia + 2] += dz * s; p[ib] -= dx * s; p[ib + 1] -= dy * s; p[ib + 2] -= dz * s;
+    }
+    if (it === 6) selfCollide();
+    collideWorld();
+  }
+  t += dt;
+  // at rest when the cloth as a whole has stopped falling (mean speed under ~6 mm/s for a quarter second);
+  // the slow creep and the few particles shivering in the pile on the table do not keep it running
+  const meanV = sumV / N; ema = ema * .92 + meanV * .08;           // smoothed: single-step pops do not reset the count
+  if (ema < 3e-7 && t > 2.6) still++; else still = 0;
+  if (still > 30 || t > 6) active = false;
+}
+
+// refinement: 60×60 → 119×119, normals, and occlusion in folds / near the table
+const tmp = new Float32Array(CM * CN * 3), sets = [mk(), mk()], free = [0, 1];
+function mk() { return { pos: new Float32Array(CM * CM * 3), nrm: new Float32Array(CM * CM * 3), ao: new Float32Array(CM * CM) }; }
+function sub4(src, so, ss, len, dst, doff, ds) {
+  for (let i = 0; i < len; i++) for (let c = 0; c < 3; c++) dst[doff + 2 * i * ds + c] = src[so + i * ss + c];
+  for (let i = 0; i < len - 1; i++) { const i0 = Math.max(0, i - 1), i3 = Math.min(len - 1, i + 2);
+    for (let c = 0; c < 3; c++) dst[doff + (2 * i + 1) * ds + c] = (-src[so + i0 * ss + c] + 9 * src[so + i * ss + c] + 9 * src[so + (i + 1) * ss + c] - src[so + i3 * ss + c]) / 16; }
+}
+function refine(o) {
+  for (let j = 0; j < CN; j++) sub4(p, j * CN * 3, 3, CN, tmp, j * CM * 3, 3);
+  for (let i = 0; i < CM; i++) sub4(tmp, i * 3, CM * 3, CN, o.pos, i * 3, CM * 3);
+  const P = o.pos, Nn = o.nrm, cl = v => Math.max(0, Math.min(CM - 1, v));
+  for (let j = 0; j < CM; j++) for (let i = 0; i < CM; i++) {
+    const a1 = (cl(j + 1) * CM + i) * 3, a0 = (cl(j - 1) * CM + i) * 3, b1 = (j * CM + cl(i + 1)) * 3, b0 = (j * CM + cl(i - 1)) * 3;
+    const ux = P[a1] - P[a0], uy = P[a1 + 1] - P[a0 + 1], uz = P[a1 + 2] - P[a0 + 2], vx = P[b1] - P[b0], vy = P[b1 + 1] - P[b0 + 1], vz = P[b1 + 2] - P[b0 + 2];
+    let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const l = Math.hypot(nx, ny, nz) || 1; const kk = (j * CM + i) * 3;
+    Nn[kk] = nx / l; Nn[kk + 1] = ny / l; Nn[kk + 2] = nz / l;
+  }
+  for (let j = 0; j < CM; j++) for (let i = 0; i < CM; i++) {
+    const kk = (j * CM + i) * 3; let ax = 0, ay = 0, az = 0, c = 0;
+    if (i >= 3) { const m = kk - 9; ax += P[m]; ay += P[m + 1]; az += P[m + 2]; c++; }
+    if (i < CM - 3) { const m = kk + 9; ax += P[m]; ay += P[m + 1]; az += P[m + 2]; c++; }
+    if (j >= 3) { const m = kk - 9 * CM; ax += P[m]; ay += P[m + 1]; az += P[m + 2]; c++; }
+    if (j < CM - 3) { const m = kk + 9 * CM; ax += P[m]; ay += P[m + 1]; az += P[m + 2]; c++; }
+    const conc = (ax / c - P[kk]) * Nn[kk] + (ay / c - P[kk + 1]) * Nn[kk + 1] + (az / c - P[kk + 2]) * Nn[kk + 2];
+    const low = 1 - .3 * (1 - Math.min(1, (P[kk + 1] - FLOOR_Y) / .35));
+    o.ao[j * CM + i] = Math.max(.4, Math.min(1, 1 - conc * 8)) * low;
+  }
+}
+function emit() {
+  if (!free.length) { if (!active) pendingFinal = true; return; }
+  const i = free.pop(), o = sets[i]; refine(o);
+  let mn = 1e9; for (let m = 1; m < N * 3; m += 3) if (p[m] < mn) mn = p[m];
+  self.postMessage({ type: 'frame', i, pos: o.pos, nrm: o.nrm, ao: o.ao, active, t, mn }, [o.pos.buffer, o.nrm.buffer, o.ao.buffer]);
+}
+function tick() {
+  const now = performance.now(), el = Math.min(.1, (now - last) / 1000); last = now;
+  const n = Math.max(1, Math.min(12, Math.round(el * 120)));
+  for (let i = 0; i < n && active; i++) step(1 / 120);
+  emit(); if (active) timer = setTimeout(tick, 8);
+}
+function drop(s) {
+  stiff = s; const ang = .32, c = Math.cos(ang), sn = Math.sin(ang);
+  for (let j = 0; j < CN; j++) for (let i = 0; i < CN; i++) {
+    const x = (i / (CN - 1) - .5) * CS, z = (j / (CN - 1) - .5) * CS, kk = (j * CN + i) * 3;
+    const X = x * c - z * sn + .06, Z = x * sn + z * c - .04, Y = 1.35 + Math.sin(i * .7) * .004 + Math.cos(j * .9) * .004;
+    p[kk] = q[kk] = X; p[kk + 1] = q[kk + 1] = Y; p[kk + 2] = q[kk + 2] = Z;
+  }
+  t = 0; still = 0; ema = 1; active = true; clearTimeout(timer); last = performance.now();
+}
+function settle() { let n = 0; while (active && n++ < 1500) step(1 / 120); emit(); }
+self.onmessage = e => {
+  const m = e.data;
+  if (m.type === 'drop') { drop(m.stiff); if (m.instant) settle(); else tick(); }
+  else if (m.type === 'settle') { clearTimeout(timer); settle(); }
+  else if (m.type === 'ret') { sets[m.i] = { pos: m.pos, nrm: m.nrm, ao: m.ao }; free.push(m.i); if (pendingFinal) { pendingFinal = false; emit(); } }
+};
+</script>
+
+<script>
+  const VP = VisioPatterns;
+  const lin = hex => VP.hex2rgb(hex).map(v => Math.pow(v / 255, 2.2));
+  // presets: each fabric is its own structure, yarn and colour, not just different numbers
+  const { FABS, WEAVES } = VisioFabric;
+  const KNOBS = [
+    ['rough', 'Pürüzlülük', 0, 1, 'ışığın iplik üstünde ne kadar dağıldığı'],
+    ['sheen', 'Kenar parlaklığı (sheen)', 0, 1, 'kıvrım kenarlarındaki yumuşak hale'],
+    ['tint', 'Parlaklık renklenmesi', 0, 1, 'parıltı beyaz mı, iplik renginde mi'],
+    ['metal', 'Metalik iplik (lurex)', 0, 1, 'atkıya karışan metal iplik oranı'],
+    ['relief', 'Dokuma kabartması', 0, 1, 'iplik kesitinin yüksekliği, yarıkların derinliği'],
+    ['density', 'İplik sıklığı (tel/cm)', 6, 60, ''],
+    ['gap', 'İplik aralığı', 0, .4, 'iplikler arası açıklık; ışık geçer'],
+    ['slub', 'İplik düzensizliği (flam)', 0, 1, 'kalın-ince yerler, keten ve denim karakteri'],
+    ['fuzz', 'Hav / tüy', 0, 1, 'yüzeyden kalkan lifler'],
+    ['trans', 'Işık geçirgenliği', 0, 1, 'arkadan gelen ışığın kumaşı aydınlatması'],
+    ['ao', 'Ortam gölgesi', 0, 1, 'iplik aralarındaki ve kıvrımlardaki gölge'],
+    ['abraj', 'Abraj (boyama hatası)', 0, 1, 'atkı yönünde bant ve bulut lekeler'],
+    ['stiff', 'Döküm sertliği', 0, 1, 'dökümlü görünümde kıvrım genişliği; numunede dalga'],
+    ['scale', 'Desen ölçeği', .2, 3, ''],
+  ];
+  const meta = Object.fromEntries(KNOBS.map(k => [k[0], k]));
+  let fi = 0, P = JSON.parse(JSON.stringify(FABS[0].p));
+  let mode = 0, env = 0, keyOn = true, keyI = 1, keySize = .35, spinning = false, light = { x: .18, y: .2 };
+  let patIdx = 'n';
+  const tiles = [() => VP.tile({ size: 1024, type: 'paisley', palette: VP.PALETTES.kokboya, seed: 3 }), () => VP.tile({ size: 1024, type: 'damask', palette: VP.PALETTES.civit, seed: 8 }), () => VP.tile({ size: 1024, type: 'ikat', palette: VP.PALETTES.zeytin, seed: 2 }), () => VP.tile({ size: 1024, type: 'botanik', palette: VP.PALETTES.nane, seed: 5 })];
+  // the landing page adds patterns generated with Visiocolor AI
+  const EXT = [['Lale', '../patterns/gen/ottoman.webp'], ['Tavus', '../patterns/gen/peacock.webp'], ['Liberty', '../patterns/gen/liberty.webp'], ['Ebru', '../patterns/gen/ebru.webp'], ['Kimono', '../patterns/gen/kimono.webp']].map(([n, src]) => { const im = new Image(); im.src = src; return [n, src, im]; });
+  EXT.forEach(([n, src, im]) => { tiles.push(() => { const c = document.createElement('canvas'); c.width = c.height = 1024; if (im.complete) c.getContext('2d').drawImage(im, 0, 0, 1024, 1024); return c; });
+    const b = document.createElement('button'); b.className = 'pt'; b.dataset.p = tiles.length - 1; b.dataset.ext = '1'; b.title = 'Visiocolor AI ile üretildi'; b.innerHTML = `<i style="background-image:url(${src});background-size:cover;background-position:center"></i><span>${n}</span>`; document.getElementById('pats').append(b); });
+  // a kartela QR code (or any link) can carry the exact pattern: t=type, s=seed, c=colourway, n=name
+  const qp = new URLSearchParams(location.search), qc = (qp.get('c') || '').match(/[0-9a-f]{6}/gi);
+  const linked = qp.get('t') && VP.TYPES.includes(qp.get('t')) && qc && qc.length >= 5 ? () => VP.tile({ size: 1024, type: qp.get('t'), palette: qc.slice(0, 5).map(h => '#' + h), seed: +qp.get('s') || 1 }) : null;
+  if (linked) {
+    tiles.push(linked); patIdx = tiles.length - 1; const pb = document.getElementById('pats'); pb.querySelectorAll('button').forEach(x => x.classList.remove('on'));
+    const nb = document.createElement('button'); nb.className = 'pt on'; nb.dataset.p = tiles.length - 1; nb.innerHTML = '<i></i><span>Kartela</span>'; nb.title = qp.get('n') || ''; pb.insertBefore(nb, pb.children[1]);
+    setTimeout(() => window.Visio && Visio.toast(`Karteladaki desen açıldı${qp.get('n') ? ': ' + qp.get('n') : ''}`), 700);
+  }
+
+  // ── math ───────────────────────────────────────────────────
+  const M = {
+    persp(fov, asp, n, f) { const t = 1 / Math.tan(fov / 2); return [t / asp, 0, 0, 0, 0, t, 0, 0, 0, 0, (f + n) / (n - f), -1, 0, 0, 2 * f * n / (n - f), 0]; },
+    ortho(s, n, f) { return [1 / s, 0, 0, 0, 0, 1 / s, 0, 0, 0, 0, -2 / (f - n), 0, 0, 0, -(f + n) / (f - n), 1]; },
+    look(e, c, u) { let z = norm(sub(e, c)), x = norm(cross(u, z)), y = cross(z, x); return [x[0], y[0], z[0], 0, x[1], y[1], z[1], 0, x[2], y[2], z[2], 0, -dot(x, e), -dot(y, e), -dot(z, e), 1]; },
+    mul(a, b) { const o = new Array(16); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { let s = 0; for (let k = 0; k < 4; k++) s += a[k * 4 + j] * b[i * 4 + k]; o[i * 4 + j] = s; } return o; },
+  };
+  const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], norm = a => { const l = Math.hypot(...a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+
+  // ── GL setup ───────────────────────────────────────────────
+  const cv = document.getElementById('gl'), stage = document.getElementById('stage');
+  const gl = cv.getContext('webgl2', { antialias: true, alpha: false, preserveDrawingBuffer: false });
+  if (!gl) document.getElementById('nogl').style.display = 'grid';
+  const FLOOR_Y = -0.9, BALL_R = 0.9;
+  let prog, progD, U = {}, UD = {}, shadowTex, shadowFbo, patTex, structTex, meshes = {};
+  function compile(vsId, fsId) {
+    const sh = (t, id) => { const o = gl.createShader(t); gl.shaderSource(o, document.getElementById(id).textContent.trim()); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) console.error(id, gl.getShaderInfoLog(o)); return o; };
+    const p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, vsId)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, fsId));
+    gl.bindAttribLocation(p, 0, 'aPos'); gl.bindAttribLocation(p, 1, 'aNrm'); gl.bindAttribLocation(p, 2, 'aUv'); gl.bindAttribLocation(p, 3, 'aAo');
+    gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS)) console.error(gl.getProgramInfoLog(p)); return p;
+  }
+  function mesh(pos, nrm, uv, ao, idx, dynamic) {
+    const vao = gl.createVertexArray(); gl.bindVertexArray(vao); const bufs = [];
+    [[pos, 3], [nrm, 3], [uv, 2], [ao, 1]].forEach(([d, n], i) => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, d, dynamic ? gl.DYNAMIC_DRAW : gl.STATIC_DRAW); gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, 0, 0); bufs.push(b); });
+    const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, idx, gl.STATIC_DRAW);
+    gl.bindVertexArray(null); return { vao, bufs, n: idx.length, type: idx instanceof Uint32Array ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT };
+  }
+  function gridIdx(cols, rows) { const idx = new Uint32Array((cols - 1) * (rows - 1) * 6); let k = 0; for (let j = 0; j < rows - 1; j++) for (let i = 0; i < cols - 1; i++) { const a = j * cols + i, b = a + 1, c = a + cols, d = c + 1; idx.set([a, c, b, b, c, d], k); k += 6; } return idx; }
+  function gridNormals(pos, cols, rows, out) {
+    const P = (i, j) => { i = Math.max(0, Math.min(cols - 1, i)); j = Math.max(0, Math.min(rows - 1, j)); const k = (j * cols + i) * 3; return [pos[k], pos[k + 1], pos[k + 2]]; };
+    for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) { const n = norm(cross(sub(P(i, j + 1), P(i, j - 1)), sub(P(i + 1, j), P(i - 1, j)))); const k = (j * cols + i) * 3; out[k] = n[0]; out[k + 1] = n[1]; out[k + 2] = n[2]; }
+    return out;
+  }
+
+  // ball: a cube-sphere, six panels sewn together like a real fabric ball (each panel keeps straight grain)
+  function ballMesh(R, n) {
+    const faces = [[[1, 0, 0], [0, 0, -1], [0, 1, 0]], [[-1, 0, 0], [0, 0, 1], [0, 1, 0]], [[0, 1, 0], [1, 0, 0], [0, 0, -1]], [[0, -1, 0], [1, 0, 0], [0, 0, 1]], [[0, 0, 1], [1, 0, 0], [0, 1, 0]], [[0, 0, -1], [-1, 0, 0], [0, 1, 0]]];
+    const V = (n + 1) * (n + 1), pos = new Float32Array(V * 18), nrm = new Float32Array(V * 18), uv = new Float32Array(V * 12), ao = new Float32Array(V * 6).fill(1), idx = new Uint32Array(n * n * 36);
+    const panel = R * 10 * Math.PI / 2; let v = 0, k = 0;
+    faces.forEach(([nn, uu, vv]) => {
+      const base = v;
+      for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) {
+        const a = Math.tan((i / n * 2 - 1) * Math.PI / 4), b = Math.tan((j / n * 2 - 1) * Math.PI / 4);
+        const p = norm([nn[0] + uu[0] * a + vv[0] * b, nn[1] + uu[1] * a + vv[1] * b, nn[2] + uu[2] * a + vv[2] * b]);
+        pos.set([p[0] * R, p[1] * R, p[2] * R], v * 3); nrm.set(p, v * 3); uv.set([i / n * panel, j / n * panel], v * 2); v++;
+      }
+      for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const a = base + j * (n + 1) + i, b = a + 1, c = a + n + 1, d = c + 1; idx.set([a, b, c, b, d, c], k); k += 6; }
+    });
+    return { m: mesh(pos, nrm, uv, ao, idx), panel };
+  }
+
+  // flat swatch: lies on the table, a soft wave and lifted corners (stiffer cloth lies flatter)
+  const FW = 3.2, FH = 2.2, FC = 120, FR = 84;
+  function flatGeom(stiff) {
+    const pos = new Float32Array(FC * FR * 3), nrm = new Float32Array(FC * FR * 3), uv = new Float32Array(FC * FR * 2), ao = new Float32Array(FC * FR);
+    const amp = .045 * (1.1 - stiff);
+    for (let j = 0; j < FR; j++) for (let i = 0; i < FC; i++) {
+      const x = (i / (FC - 1) - .5) * FW, z = (j / (FR - 1) - .5) * FH, k = j * FC + i;
+      const cd = Math.min(Math.hypot(Math.abs(x) - FW / 2, Math.abs(z) - FH / 2), 1);
+      const curl = Math.pow(Math.max(0, 1 - cd / .7), 2) * (.18 - stiff * .08);
+      const rip = (1 - stiff) * .012 * (Math.sin(x * 9.0 + z * 2.0) * .6 + Math.sin(x * 5.3 - z * 7.1 + 1.3) * .4);
+      const y = FLOOR_Y + .004 + amp * (Math.sin(x * 2.1 + 1) * Math.sin(z * 2.6) * .5 + .5) + amp * .6 * Math.sin(x * 4.3 - z * 1.7) * .5 + curl + Math.max(0, rip + .006);
+      pos.set([x, y, z], k * 3); uv.set([(x + FW / 2) * 10, (z + FH / 2) * 10], k * 2); ao[k] = 1;
+    }
+    gridNormals(pos, FC, FR, nrm); return { pos, nrm, uv, ao };
+  }
+
+  // drape: a 44 cm square of cloth dropped onto a ball. The simulation runs in a Web Worker (source above);
+  // the page only uploads the finished mesh it sends back, so dragging and rendering stay smooth during the fall.
+  const CN = 60, CS = 4.4, CM = CN * 2 - 1;
+  const clothUv = new Float32Array(CM * CM * 2);
+  for (let j = 0; j < CM; j++) for (let i = 0; i < CM; i++) clothUv.set([i / (CM - 1) * CS * 10, j / (CM - 1) * CS * 10], (j * CM + i) * 2);
+  let clothActive = false, clothStats = { t: 0, mn: 0 }, settleWaiters = [];
+  const sim = (() => {
+    const src = document.getElementById('clothWorker').textContent;
+    let send;
+    const onMsg = d => {
+      if (d.type !== 'frame') return;
+      if (clothMesh) [[d.pos, 0], [d.nrm, 1], [d.ao, 3]].forEach(([arr, i]) => { gl.bindBuffer(gl.ARRAY_BUFFER, clothMesh.bufs[i]); gl.bufferSubData(gl.ARRAY_BUFFER, 0, arr); });
+      clothActive = d.active; clothStats = { t: d.t, mn: d.mn }; if (mode === 1) dirty = true;
+      document.getElementById('dropMsg').classList.toggle('on', d.active && mode === 1);
+      if (!d.active) settleWaiters.splice(0).forEach(f => f());
+      send({ type: 'ret', i: d.i, pos: d.pos, nrm: d.nrm, ao: d.ao }, [d.pos.buffer, d.nrm.buffer, d.ao.buffer]);
+    };
+    try {
+      const w = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
+      w.onmessage = e => onMsg(e.data); send = (m, tr) => w.postMessage(m, tr || []);
+    } catch (e) {   // no workers (very old browser / locked-down policy): the same code on the page thread
+      const self = { postMessage: m => onMsg(m) }; new Function('self', src)(self); send = m => self.onmessage({ data: m });
+    }
+    return { send: m => send(m) };
+  })();
+  function dropCloth() {
+    clothActive = true; document.getElementById('dropMsg').classList.toggle('on', mode === 1);
+    sim.send({ type: 'drop', stiff: P.stiff, instant: matchMedia('(prefers-reduced-motion: reduce)').matches });
+  }
+
+  let ball, clothMesh, flatMesh, floorMesh;
+  if (gl) {
+    prog = compile('vs', 'fs'); progD = compile('vsDepth', 'fsDepth');
+    ['uVP', 'uLightVP', 'uCam', 'uL', 'uBg', 'uEnv', 'uType', 'uEdge', 'uOut', 'uKey', 'uHasPat', 'uFloor', 'uDark', 'uKeyI', 'uKeySize', 'uExpo', 'uShadow', 'uPat', 'uStruct', 'uDensity', 'uRelief', 'uRough', 'uSheen', 'uTint', 'uMetal', 'uFuzz', 'uSlub', 'uAO', 'uAbraj', 'uRepeat', 'uTrans', 'uGap', 'uWarp', 'uWeft', 'uMetalCol', 'uEdgeSize', 'uContact', 'uFabCol'].forEach(n => U[n] = gl.getUniformLocation(prog, n));
+    UD.uLightVP = gl.getUniformLocation(progD, 'uLightVP');
+    // shadow map with hardware comparison (PCF)
+    shadowTex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, shadowTex);
+    gl.texStorage2D(gl.TEXTURE_2D, 1, gl.DEPTH_COMPONENT24, 2048, 2048);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_MODE, gl.COMPARE_REF_TO_TEXTURE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_COMPARE_FUNC, gl.LEQUAL);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    shadowFbo = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, shadowFbo); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, shadowTex, 0); gl.drawBuffers([gl.NONE]); gl.readBuffer(gl.NONE); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    const aniso = gl.getExtension('EXT_texture_filter_anisotropic');
+    const mkTex = () => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT); if (aniso) gl.texParameterf(gl.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(16, gl.getParameter(aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT))); return t; };
+    window.upTex = (t, img) => { gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img); gl.generateMipmap(gl.TEXTURE_2D); };
+    patTex = mkTex(); structTex = mkTex();
+    upTex(structTex, VP.tile({ size: 1024, type: 'damask', palette: ['#000000', '#ffffff', '#ffffff', '#000000', '#ffffff'], seed: 8 }));
+    if (patIdx !== 'n') upTex(patTex, tiles[patIdx]()); else upTex(patTex, VP.tile({ size: 64, type: 'puantiye', palette: VP.PALETTES.civit, seed: 1 }));
+    ball = ballMesh(BALL_R, 64);
+    const fg = flatGeom(P.stiff); flatMesh = mesh(fg.pos, fg.nrm, fg.uv, fg.ao, gridIdx(FC, FR), true);
+    floorMesh = mesh(new Float32Array([-30, FLOOR_Y, -30, 30, FLOOR_Y, -30, -30, FLOOR_Y, 30, 30, FLOOR_Y, 30]), new Float32Array([0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0]), new Float32Array(8), new Float32Array([1, 1, 1, 1]), new Uint32Array([0, 2, 1, 1, 2, 3]));
+    clothMesh = mesh(new Float32Array(CM * CM * 3), new Float32Array(CM * CM * 3), clothUv, new Float32Array(CM * CM).fill(1), gridIdx(CM, CM), true);
+    dropCloth();
+  }
+  function rebuildFlat() { const fg = flatGeom(P.stiff); [[fg.pos, 0], [fg.nrm, 1]].forEach(([d, i]) => { gl.bindBuffer(gl.ARRAY_BUFFER, flatMesh.bufs[i]); gl.bufferSubData(gl.ARRAY_BUFFER, 0, d); }); }
+
+  // ── camera: orbit (drag), dolly (wheel) — the object follows the hand ──
+  const VIEWS = [{ yaw: .5, pitch: .2, far: 5.2, near: 1.03, tgt: [0, 0, 0] }, { yaw: .55, pitch: .3, far: 7.2, near: 1.12, tgt: [0, 0, 0] }, { yaw: .25, pitch: .95, far: 4.6, near: .12, tgt: [0, FLOOR_Y, 0] }];
+  let cam = { yaw: VIEWS[0].yaw, pitch: VIEWS[0].pitch, z: 0 };
+  // zoom is exponential toward a minimum distance just outside the surface, so the last steps go right down to the yarn
+  const camDist = () => { const v = VIEWS[mode], z = Math.pow(cam.z, 1.6); return v.near + (v.far - v.near) * Math.pow(.004, z) * (1 - z * .0); };
+  function eye() { const v = VIEWS[mode], d = camDist(), t = v.tgt; return [t[0] + d * Math.cos(cam.pitch) * Math.sin(cam.yaw), t[1] + d * Math.sin(cam.pitch), t[2] + d * Math.cos(cam.pitch) * Math.cos(cam.yaw)]; }
+  function lightDir() {   // the light handle is held relative to the camera, like a photographer's softbox
+    const e = eye(), t = VIEWS[mode].tgt, f = norm(sub(e, t)), r = norm(cross([0, 1, 0], f)), u = cross(f, r);
+    const lx = (light.x * 2 - 1) * 1.5, ly = (1 - light.y * 2) * 1.5;
+    return norm([r[0] * lx + u[0] * ly + f[0] * .55, r[1] * lx + u[1] * ly + f[1] * .55, r[2] * lx + u[2] * ly + f[2] * .55]);
+  }
+
+  // ── draw ───────────────────────────────────────────────────
+  const dark = () => document.documentElement.dataset.theme === 'dark';
+  const bgOf = () => dark() ? [0.115, 0.115, 0.125] : [0.80, 0.79, 0.76];
+  const obj = () => mode === 0 ? ball.m : mode === 1 ? clothMesh : flatMesh;
+  function setFabricUniforms(over) {
+    const o = Object.assign({}, P, over || {});
+    gl.uniform1i(U.uType, o.type); gl.uniform1f(U.uDensity, o.density); gl.uniform1f(U.uRelief, o.relief); gl.uniform1f(U.uRough, o.rough); gl.uniform1f(U.uSheen, o.sheen); gl.uniform1f(U.uTint, o.tint);
+    gl.uniform1f(U.uMetal, o.metal); gl.uniform1f(U.uFuzz, o.fuzz); gl.uniform1f(U.uSlub, o.slub); gl.uniform1f(U.uAO, o.ao); gl.uniform1f(U.uAbraj, o.abraj); gl.uniform1f(U.uRepeat, 16 / o.scale); gl.uniform1f(U.uTrans, o.trans); gl.uniform1f(U.uGap, o.gap);
+    gl.uniform3fv(U.uWarp, lin(o.warp)); gl.uniform3fv(U.uWeft, lin(o.weft)); gl.uniform3fv(U.uFabCol, lin(o.warp).map((v, i) => (v + lin(o.weft)[i]) / 2)); gl.uniform3fv(U.uMetalCol, lin('#e8c473'));
+  }
+  function draw(opts = {}) {
+    const W = opts.w || cv.width, H = opts.h || cv.height, md = opts.mode ?? mode;
+    const e = opts.eye || eye(), tgt = opts.tgt || VIEWS[md].tgt, L = opts.L || lightDir(), m = opts.mesh || obj();
+    const ext = md === 0 ? 2.8 : md === 1 ? 4.2 : 3.0, lc = md === 2 ? [0, FLOOR_Y, 0] : [0, -.2, 0];
+    const lightVP = M.mul(M.ortho(ext, .5, 16), M.look([lc[0] + L[0] * 7, lc[1] + L[1] * 7, lc[2] + L[2] * 7], lc, Math.abs(L[1]) > .98 ? [0, 0, 1] : [0, 1, 0]));
+    // shadow pass
+    gl.bindFramebuffer(gl.FRAMEBUFFER, shadowFbo); gl.viewport(0, 0, 2048, 2048); gl.clear(gl.DEPTH_BUFFER_BIT);
+    gl.enable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(1.5, 2.5);
+    gl.useProgram(progD); gl.uniformMatrix4fv(UD.uLightVP, false, lightVP); gl.bindVertexArray(m.vao); gl.drawElements(gl.TRIANGLES, m.n, m.type, 0);
+    gl.disable(gl.POLYGON_OFFSET_FILL);
+    // main pass
+    gl.bindFramebuffer(gl.FRAMEBUFFER, opts.fbo || null); gl.viewport(0, 0, W, H);
+    const bg = opts.bg || bgOf(); gl.clearColor(bg[0], bg[1], bg[2], 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.useProgram(prog);
+    const vp = M.mul(M.persp(opts.fov || .52, W / H, .01, 60), M.look(e, tgt, [0, 1, 0]));
+    gl.uniformMatrix4fv(U.uVP, false, vp); gl.uniformMatrix4fv(U.uLightVP, false, lightVP);
+    gl.uniform3fv(U.uCam, e); gl.uniform3fv(U.uL, L); gl.uniform3fv(U.uBg, bg); gl.uniform1i(U.uEnv, env);
+    gl.uniform1i(U.uKey, (opts.key ?? keyOn) ? 1 : 0); gl.uniform1f(U.uKeyI, keyI); gl.uniform1f(U.uKeySize, keySize); gl.uniform1f(U.uExpo, 1.0); gl.uniform1i(U.uDark, dark() ? 1 : 0);
+    gl.uniform1i(U.uOut, opts.out || 0); gl.uniform1i(U.uHasPat, (opts.hasPat ?? patIdx !== 'n') ? 1 : 0);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, shadowTex); gl.uniform1i(U.uShadow, 0);
+    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, patTex); gl.uniform1i(U.uPat, 1);
+    gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, structTex); gl.uniform1i(U.uStruct, 2);
+    setFabricUniforms(opts.fab);
+    gl.uniform4fv(U.uContact, md === 0 ? [0, 0, .75, .55] : md === 1 ? [0, 0, 1.5, .35] : [0, 0, 1.6, .18]);
+    if (!opts.noFloor) { gl.uniform1i(U.uFloor, 1); gl.bindVertexArray(floorMesh.vao); gl.drawElements(gl.TRIANGLES, floorMesh.n, floorMesh.type, 0); }
+    gl.uniform1i(U.uFloor, 0);
+    gl.uniform1i(U.uEdge, md === 0 ? 1 : md === 1 ? 2 : 3);
+    gl.uniform2fv(U.uEdgeSize, md === 0 ? [ball.panel, ball.panel] : md === 1 ? [CS * 10, CS * 10] : [FW * 10, FH * 10]);
+    gl.bindVertexArray(m.vao); gl.drawElements(gl.TRIANGLES, m.n, m.type, 0);
+    gl.bindVertexArray(null);
+  }
+
+  let dirty = true, lastT = performance.now();
+  // test hook / instant drape: run the simulation to rest in one go
+  window.vcCloth = () => ({ mn: clothStats.mn, t: clothStats.t, active: clothActive });
+  window.vcRender = () => { if (gl) { draw(); dirty = false; } };
+  window.vcSettleCloth = () => new Promise(res => { if (!clothActive) return res(); settleWaiters.push(() => { dirty = true; res(); }); sim.send({ type: 'settle' }); });
+  // adaptive quality: while the view moves, resolution drops only if frames get slow; at rest it is always full
+  let q = 1, busyUntil = 0; const poke = () => { busyUntil = performance.now() + 220; };
+  function frame() {
+    if (gl) {
+      const now = performance.now(), dtMs = now - lastT, el = Math.min(.08, dtMs / 1000); lastT = now;
+      const busy = !!sd || ld || spinning || (clothActive && mode === 1) || now < busyUntil;
+      if (busy && dtMs > 34) q = Math.max(.5, q * .9); else if (busy && dtMs < 20) q = Math.min(1, q * 1.04);
+      const r = stage.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1) * (busy ? q : 1), W = Math.round(r.width * dpr), H = Math.round(r.height * dpr);
+      if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; document.getElementById('res').textContent = `${W}×${H} px`; dirty = true; }
+      if (spinning) { cam.yaw -= .0035; dirty = true; }
+      if (dirty) { draw(); dirty = false; macroLabel(); }
+    }
+    requestAnimationFrame(frame);
+  }
+  function macroLabel() {   // how big a centimetre of cloth is on screen
+    const surf = Math.max(.04, camDist() - (mode === 0 ? BALL_R : mode === 1 ? .95 : 0));   // distance to the cloth, not the centre
+    const px = stage.clientHeight / (2 * surf * Math.tan(.26)) / 10;
+    document.getElementById('macro').textContent = `${px >= 100 ? Math.round(px) : px.toFixed(0)} px / cm · ${Math.round(P.density)} tel/cm`;
+  }
+
+  // ── thumbnails & map previews, rendered by the same shader ──────────────
+  let offFbo = null, offTex, offRb;
+  function offscreen(w, h) {
+    if (!offFbo) { offFbo = gl.createFramebuffer(); offTex = gl.createTexture(); offRb = gl.createRenderbuffer(); }
+    gl.bindTexture(gl.TEXTURE_2D, offTex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.bindRenderbuffer(gl.RENDERBUFFER, offRb); gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT24, w, h);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, offFbo); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, offTex, 0); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, offRb);
+    return offFbo;
+  }
+  function snap(canvas, w, h, opts) {
+    const fbo = offscreen(w, h); draw(Object.assign({ fbo, w, h }, opts));
+    const px = new Uint8Array(w * h * 4); gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, px);
+    const c = document.createElement('canvas'); c.width = w; c.height = h; const id = c.getContext('2d').createImageData(w, h);
+    for (let y = 0; y < h; y++) id.data.set(px.subarray((h - 1 - y) * w * 4, (h - y) * w * 4), y * w * 4);
+    c.getContext('2d').putImageData(id, 0, 0);
+    canvas.width = canvas.clientWidth * 2 || w; canvas.height = canvas.clientHeight * 2 || h; const g = canvas.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(c, 0, 0, canvas.width, canvas.height);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); dirty = true;
+  }
+  function thumbs() {
+    const L = norm([-.55, .6, .75]);
+    document.querySelectorAll('.fab canvas').forEach((c, i) => snap(c, 144, 144, { mode: 0, mesh: ball.m, eye: [Math.sin(.5) * 2.05, .45, Math.cos(.5) * 2.05], tgt: [0, 0, 0], L, fab: FABS[i].p, hasPat: false, key: true, noFloor: true, fov: .62, bg: dark() ? [.17, .17, .18] : [.86, .85, .82] }));
+  }
+  function maps() {
+    if (!gl) return;
+    // close enough that one thread is about three pixels of the 128 px preview
+    const hgt = Math.max(.07, Math.min(.35, 8 / P.density)), e = [0, FLOOR_Y + hgt, hgt * .4], t = [0, FLOOR_Y, 0], L = norm([-.5, .8, .4]);
+    [1, 2, 3, 4].forEach(o => snap(document.getElementById('m' + o), 128, 128, { mode: 2, mesh: flatMesh, eye: e, tgt: t, L, out: o, noFloor: true, key: true, fov: .5 }));
+  }
+  let mt; const mapsSoon = () => { clearTimeout(mt); mt = setTimeout(maps, 160); };
+
+  // ── UI ─────────────────────────────────────────────────────
+  const fabsEl = document.getElementById('fabs');
+  fabsEl.innerHTML = FABS.map((f, i) => `<div class="fab ${i === 0 ? 'on' : ''}" data-i="${i}"><canvas></canvas><span><b>${f.n}</b><small>${f.d}<br>${f.g} g/m²</small></span></div>`).join('');
+  const kn = document.getElementById('knobs');
+  const fmt = k => k === 'density' ? Math.round(P[k]) : P[k].toFixed(2);
+  function knobs() {
+    kn.innerHTML = KNOBS.map(([k, l, mn, mx, hint]) => `<div class="knob"><div class="k"><label for="r-${k}">${l}</label><span class="mono" id="v-${k}">${fmt(k)}</span></div><input class="range" id="r-${k}" data-k="${k}" type="range" min="${mn}" max="${mx}" step="${k === 'density' ? 1 : .01}" value="${P[k]}">${hint ? `<small>${hint}</small>` : ''}</div>`).join('');
+    document.querySelectorAll('#weaves button').forEach(b => b.classList.toggle('on', +b.dataset.w === P.type));
+    status(); syncScale(); if (typeof natSwatch === 'function') natSwatch();
+  }
+  // the print scale only means something when there is a print (or a jacquard figure)
+  function syncScale() {
+    const r = document.getElementById('r-scale'); if (!r) return; const off = patIdx === 'n' && P.type !== 5;
+    r.disabled = off; r.closest('.knob').style.opacity = off ? .5 : 1;
+    r.closest('.knob').querySelector('small') ? (r.closest('.knob').querySelector('small').textContent = off ? 'Doğal kumaşta baskı yok: bir desen seçin (jakarda figürü büyütür)' : 'baskı tekrarının boyu') : r.insertAdjacentHTML('afterend', '<small></small>') || syncScale();
+  }
+  function status() { document.getElementById('fname').textContent = FABS[fi].n; document.getElementById('fspec').textContent = `${WEAVES[P.type]} · ${FABS[fi].g} g/m² · ${Math.round(P.density)} tel/cm`; }
+  let redropT;
+  kn.addEventListener('input', e => {
+    const k = e.target.dataset.k; if (!k) return; P[k] = +e.target.value; document.getElementById('v-' + k).textContent = fmt(k); dirty = true; mapsSoon(); status();
+    if (k === 'stiff') { clearTimeout(redropT); redropT = setTimeout(() => { rebuildFlat(); if (mode === 1) dropCloth(); dirty = true; }, 350); }
+  });
+  document.getElementById('weaves').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; P.type = +b.dataset.w; knobs(); dirty = true; mapsSoon(); });
+  fabsEl.addEventListener('click', e => {
+    const f = e.target.closest('.fab'); if (!f) return; fi = +f.dataset.i; P = JSON.parse(JSON.stringify(FABS[fi].p));
+    document.querySelectorAll('.fab').forEach(x => x.classList.toggle('on', x === f)); knobs(); rebuildFlat(); if (mode === 1) dropCloth(); dirty = true; mapsSoon();
+  });
+  document.getElementById('pats').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return; patIdx = b.dataset.p === 'n' ? 'n' : +b.dataset.p;
+    document.querySelectorAll('#pats button').forEach(x => x.classList.toggle('on', x === b));
+    if (patIdx !== 'n') upTex(patTex, tiles[patIdx]()); dirty = true; mapsSoon(); syncScale();
+  });
+  document.querySelector('.toolbar').addEventListener('click', e => {
+    const b = e.target.closest('[data-m]'); if (!b) return; mode = +b.dataset.m; document.querySelectorAll('[data-m]').forEach(x => x.classList.toggle('on', x === b));
+    cam = { yaw: VIEWS[mode].yaw, pitch: VIEWS[mode].pitch, z: cam.z }; document.getElementById('redrop').hidden = mode !== 1; document.getElementById('dropMsg').classList.remove('on');
+    if (mode === 1) dropCloth(); dirty = true;
+  });
+  document.getElementById('redrop').onclick = () => { dropCloth(); dirty = true; };
+  // light handle
+  const lt = document.getElementById('light'); let ld = false;
+  lt.addEventListener('pointerdown', e => { ld = true; lt.setPointerCapture(e.pointerId); e.preventDefault(); e.stopPropagation(); });
+  lt.addEventListener('pointermove', e => { if (!ld) return; const r = stage.getBoundingClientRect(); light = { x: Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)), y: Math.max(0, Math.min(1, (e.clientY - r.top) / r.height)) }; lt.style.left = light.x * 100 + '%'; lt.style.top = light.y * 100 + '%'; dirty = true; });
+  lt.addEventListener('pointerup', () => ld = false); lt.addEventListener('pointercancel', () => ld = false);
+  // orbit: moving the mouse right turns the cloth to the right; up/down tilts it
+  let sd = null;
+  cv.addEventListener('pointerdown', e => { sd = { x: e.clientX, y: e.clientY, yaw: cam.yaw, pitch: cam.pitch }; cv.setPointerCapture(e.pointerId); });
+  cv.addEventListener('pointermove', e => { if (!sd) return; poke(); cam.yaw = sd.yaw - (e.clientX - sd.x) * .0085; cam.pitch = Math.max(-.12, Math.min(1.45, sd.pitch + (e.clientY - sd.y) * .006)); dirty = true; });
+  const endDrag = () => { sd = null; }; cv.addEventListener('pointerup', endDrag); cv.addEventListener('pointercancel', endDrag); addEventListener('blur', endDrag);
+  const zr = document.getElementById('zoom'); const setZoom = z => { cam.z = Math.max(0, Math.min(1, z)); zr.value = cam.z; dirty = true; document.getElementById('zoomT').textContent = (VIEWS[mode].far / camDist()).toFixed(1).replace('.0', '') + '×'; };
+  zr.addEventListener('input', () => setZoom(+zr.value));
+  cv.addEventListener('wheel', e => { e.preventDefault(); poke(); setZoom(cam.z - Math.sign(e.deltaY) * .045); }, { passive: false });
+  document.getElementById('spin').onclick = e => { spinning = !spinning; e.currentTarget.classList.toggle('on', spinning); };
+  const setKey = v => { keyOn = v; document.getElementById('keyBtn').classList.toggle('on', v); lt.style.display = v ? '' : 'none'; dirty = true; };
+  document.getElementById('keyBtn').onclick = () => setKey(!keyOn);
+  document.getElementById('envSeg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; env = +b.dataset.e; document.querySelectorAll('#envSeg button').forEach(x => x.classList.toggle('on', x === b)); dirty = true; });
+  // pattern tiles show the pattern; the 'Doğal' tile shows the current fabric's own yarns, woven
+  document.querySelectorAll('#pats .pt').forEach(b => { const k = b.dataset.p; if (k !== 'n' && tiles[+k] && !b.dataset.ext) { const c = document.createElement('canvas'); c.width = c.height = 128; c.getContext('2d').drawImage(tiles[+k](), 0, 0, 128, 128); b.querySelector('i').style.backgroundImage = `url(${c.toDataURL()})`; } });
+  function natSwatch() { const el = document.getElementById('natSw'); el.style.background = `linear-gradient(135deg, rgba(255,255,255,.18), transparent 55%, rgba(0,0,0,.18)), conic-gradient(${P.warp} 25%, ${P.weft} 0 50%, ${P.warp} 0 75%, ${P.weft} 0) 0 0 / 7px 7px`; }
+  document.getElementById('ki').addEventListener('input', e => { keyI = +e.target.value; document.getElementById('kiT').textContent = keyI.toFixed(2); dirty = true; });
+  document.getElementById('ks').addEventListener('input', e => { keySize = +e.target.value; document.getElementById('ksT').textContent = keySize.toFixed(2); dirty = true; });
+  addEventListener('keydown', e => { if (/input|textarea|select/i.test(document.activeElement.tagName)) return; if (e.key.toLowerCase() === 'l') setKey(!keyOn); });
+  document.getElementById('reset').onclick = () => {
+    cam = { yaw: VIEWS[mode].yaw, pitch: VIEWS[mode].pitch, z: 0 }; zr.value = 0; light = { x: .18, y: .2 }; lt.style.left = '18%'; lt.style.top = '20%';
+    P = JSON.parse(JSON.stringify(FABS[fi].p)); knobs(); rebuildFlat(); if (mode === 1) dropCloth(); dirty = true; mapsSoon();
+  };
+  document.getElementById('save').onclick = () => Visio.toast(`"${document.getElementById('sname').value || FABS[fi].n}" kumaş kütüphanesine kaydedildi`);
+  new ResizeObserver(() => dirty = true).observe(stage);
+  new MutationObserver(() => { dirty = true; if (gl) setTimeout(thumbs, 50); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  knobs();
+  if (gl) { requestAnimationFrame(() => { thumbs(); maps(); }); requestAnimationFrame(frame); }
+
+  // ── embedded mode: start on a satin drape printed with our lale pattern; the page keeps scrolling until you click in ──
+  if (window.parent !== window) {
+    const hint = document.createElement('div'); hint.className = 'emb-hint'; hint.textContent = 'Tıklayın: çevirin, ışığı taşıyın, tekerlekle ipliğe yaklaşın'; stage.append(hint);
+    let act = false; const on = v => { act = v; document.body.classList.toggle('act', v); };
+    cv.addEventListener('pointerdown', () => on(true)); document.addEventListener('mouseleave', () => on(false));
+    addEventListener('wheel', e => { if (act) return; e.stopImmediatePropagation(); e.preventDefault(); try { const L = parent.vcLanding && parent.vcLanding.lenis; if (L) L.scrollTo(L.targetScroll + e.deltaY); else parent.scrollBy(0, e.deltaY); } catch (_) {} }, { capture: true, passive: false });
+    const start = () => { const f = document.querySelectorAll('#fabs .fab')[1]; if (f) f.click(); const m = document.querySelector('.toolbar [data-m="1"]'); if (m) m.click();
+      const go = () => { const b = document.querySelector('#pats [data-ext]'); if (b) b.click(); }; EXT[0][2].complete ? go() : EXT[0][2].addEventListener('load', go); };
+    setTimeout(start, 200);
+  }
+</script>
+</body>
+</html>
