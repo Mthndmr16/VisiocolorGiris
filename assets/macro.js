@@ -188,7 +188,7 @@ void main(){
     const smooth = x => x * x * (3 - 2 * x), ease = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2, seg = (x, a, b) => Math.max(0, Math.min(1, (x - a) / (b - a))), lerp = (a, b, t) => a + (b - a) * t;
     return {
       draw(k, t, opt = {}) {
-        const dpr = Math.min(devicePixelRatio || 1, 2) * (opt.scale || .7);
+        const dpr = Math.min(devicePixelRatio || 1, window.VC_DPR || 2) * (opt.scale || (window.VC_MOB ? .5 : .7));
         const w = Math.round(canvas.clientWidth * dpr), h = Math.round(canvas.clientHeight * dpr);
         if (!w || !h) return;
         if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }

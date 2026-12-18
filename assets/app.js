@@ -152,8 +152,8 @@
   document.addEventListener('pointerdown', e => { if (!pop.hidden && !e.target.closest('.ways')) pop.hidden = true; });
 
   function storyState(p, t) {
-    const mob = vw < 820, cx = mob ? vw * .5 : vw * .66, cy = mob ? vh * .3 : vh * .5;
-    const t0 = mob ? 24 : 30, fit = (mob ? Math.min(vw * .78, vh * .4) : Math.min(vh * .8, vw * .42)) / N;
+    const mob = vw < 820, cx = mob ? vw * .5 : vw * .66, cy = mob ? vh * .63 : vh * .5;
+    const t0 = mob ? 24 : 30, fit = (mob ? Math.min(vw * .96, vh * .46) : Math.min(vh * .8, vw * .42)) / N;
     const halfX = Math.max(cx, vw - cx) / t0 + 3, halfY = vh / 2 / t0 + 1.5;
     const a = smooth(seg(p, .02, .1)), b = seg(p, .1, .25), z = ease(seg(p, .255, .38)), pr = smooth(seg(p, .3, .42));
     const zoomed = p >= .2525;
@@ -165,7 +165,7 @@
     const warp = zoomed ? N : lerp(.6, halfX, a);
     const fw = weft - Math.floor(weft), dirL = Math.floor(weft) % 2 === 0, wv = Math.max(1, warp - 1.8);
     const shut = zoomed || b <= 0 || b >= 1 ? 1e4 : (dirL ? lerp(-wv, wv, fw) : lerp(wv, -wv, fw));
-    return { cx, cy, t, tpx, fit, warp, weft, shut, vh: halfY, warpLen: zoomed ? lerp(1e4, N / 2 + 5, clamp(z * 1.4)) : 1e4, print: lerp(-N / 2 - 6, N / 2 + 6, pr), drape: 0, sway: 1 - seg(p, .015, .07), N, rep: REP, lit: .4 + .6 * seg(p, .2, .4), maxDpr: 1.75, rx: tilt, rz };
+    return { cx, cy, t, tpx, fit, warp, weft, shut, vh: halfY, warpLen: zoomed ? lerp(1e4, N / 2 + 5, clamp(z * 1.4)) : 1e4, print: lerp(-N / 2 - 6, N / 2 + 6, pr), drape: 0, sway: 1 - seg(p, .015, .07), N, rep: REP, lit: .4 + .6 * seg(p, .2, .4), maxDpr: window.VC_MOB ? 1.25 : 1.75, rx: tilt, rz };
   }
   function currentPalette(p) {
     if (!ways) return null;
@@ -207,7 +207,7 @@
     if (macro && mvis > 0) macro.draw(mk, t);
     if (loom && mvis < 1) {
       const q = qOf(sp), s = storyState(q, t), fall = (x => x * x * x * (x * (x * 6 - 15) + 10))(seg(q, .64, .86)); s.rx = 0; s.rz = 0;   // frontal, so the hand-over from the macro shot is seamless
-      if (fall > 0 && drape && drape.ready) drape.draw({ k: fall, W: canvas.clientWidth, H: canvas.clientHeight, cx: s.cx, cy: s.cy, clothPx: s.fit * N, az: st.az, N, rep: REP, IS: 512 });
+      if (fall > 0 && drape && drape.ready) drape.draw({ k: fall, W: canvas.clientWidth, H: canvas.clientHeight, cx: s.cx, cy: canvas.clientHeight - s.cy, clothPx: s.fit * N, az: st.az, N, rep: REP, IS: 512 });
       else loom.draw(s);
     }
   }
@@ -554,7 +554,7 @@
   upCv.addEventListener('pointerleave', () => { uMouse = null; });
   const FX = .37, FY = .44, PX = [150, 320, 512, 6400];
   function upFrame(p) {
-    const dpr = Math.min(devicePixelRatio || 1, 2), W = upCv.clientWidth, H = upCv.clientHeight;
+    const dpr = Math.min(devicePixelRatio || 1, window.VC_DPR || 2), W = upCv.clientWidth, H = upCv.clientHeight;
     if (upCv.width !== Math.round(W * dpr)) { upCv.width = Math.round(W * dpr); upCv.height = Math.round(H * dpr); }
     if (!UP) return;
     const sc = seg(p, .02, .84) * 3, si = Math.min(2, Math.floor(sc)), sf = sc - si, scan = smooth(seg(sf, .08, .9));
@@ -654,7 +654,7 @@
     PT = { pts, o, c, ar: H / W, st: st / W };
   }).catch(() => {});
   function dissolve(k, now) {
-    const r = psFrame.getBoundingClientRect(), dpr = Math.min(devicePixelRatio || 1, 2), W = Math.round(r.width), H = Math.round(r.height);
+    const r = psFrame.getBoundingClientRect(), dpr = Math.min(devicePixelRatio || 1, window.VC_DPR || 2), W = Math.round(r.width), H = Math.round(r.height);
     if (psFx.width !== W * dpr || psFx.height !== H * dpr) { psFx.width = W * dpr; psFx.height = H * dpr; }
     pfx.setTransform(dpr, 0, 0, dpr, 0, 0); pfx.clearRect(0, 0, W, H);
     if (!PT || k <= 0 || k >= 1.02) return;

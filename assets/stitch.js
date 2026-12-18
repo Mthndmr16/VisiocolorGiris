@@ -15,7 +15,7 @@
   // loose thread at the pointer: verlet rope
   const RN = 18, RL = 7; const rope = Array.from({ length: RN }, () => ({ x: -1e4, y: -1e4, px: -1e4, py: -1e4 }));
   function build() {
-    dpr = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight;
+    dpr = window.VC_MOB ? 1 : Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight;
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); g.setTransform(dpr, 0, 0, dpr, 0, 0);
     const r = opts.start.getBoundingClientRect(); y0 = r.top + scrollY;
     const end = document.documentElement.scrollHeight;

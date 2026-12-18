@@ -63,7 +63,7 @@ void main(){
   let opac = 1, opacT = 1, swell = 0, vel = 0, t = 0, last = 0;
   const trail = Array.from({ length: NT }, () => [0, 0, 0, 0]); let ti = 0, lastP = null;
   const ptr = { x: -1e4, y: -1e4, k: 0, kT: 0 };
-  function size() { W = innerWidth; H = innerHeight; S = Math.min(devicePixelRatio || 1, 2) * .5; cv.width = Math.ceil(W * S); cv.height = Math.ceil(H * S); }
+  function size() { W = innerWidth; H = innerHeight; S = Math.min(devicePixelRatio || 1, window.VC_DPR || 2) * .5; cv.width = Math.ceil(W * S); cv.height = Math.ceil(H * S); }
   function palette(list, s = 1.2) { const c = list.map(hex); A0 = A; B0 = B; A1 = c[0].map(v => v * .55 + .02); B1 = (c[1] || c[0]).map(v => v * .4 + .015); fk = 0; fd = Math.max(.01, s); }
   function frame(now) {
     requestAnimationFrame(frame);

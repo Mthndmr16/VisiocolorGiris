@@ -86,7 +86,7 @@
     canvas.addEventListener('pointermove', e => { if (drag) spinT = drag.s + (e.clientX - drag.x) / 160; });
     const up = () => { drag = null; canvas.classList.remove('drag'); }; canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
     function frame(p, t) {
-      const dpr = Math.min(devicePixelRatio || 1, 2), w = canvas.clientWidth, h = canvas.clientHeight;
+      const dpr = Math.min(devicePixelRatio || 1, window.VC_DPR || 2), w = canvas.clientWidth, h = canvas.clientHeight;
       if (w !== W || h !== H) { W = w; H = h; R.setPixelRatio(dpr); R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
       if (!ready) return;
       if (!drag) spinT += .0025;

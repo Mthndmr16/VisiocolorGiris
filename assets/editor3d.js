@@ -153,7 +153,7 @@
     function frame(now) {
       if (!R || !ready) return;
       const w = gl.clientWidth, h = gl.clientHeight;
-      if (w !== W || h !== H) { W = w; H = h; R.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
+      if (w !== W || h !== H) { W = w; H = h; R.setPixelRatio(Math.min(devicePixelRatio || 1, window.VC_DPR || 2)); R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
       if (!drag) spinT += .004; spin += (spinT - spin) * .12;
       scene.userData.piv.rotation.y = spin;
       cam.position.set(0, .15, 3.2); cam.lookAt(0, 0, 0);

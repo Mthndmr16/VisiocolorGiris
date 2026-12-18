@@ -126,7 +126,7 @@ void main(){
     let W = 0, H = 0;
     return {
       frame(t) {
-        const dpr = Math.min(devicePixelRatio || 1, 2), w = cvs.clientWidth, h = cvs.clientHeight;
+        const dpr = Math.min(devicePixelRatio || 1, window.VC_DPR || 2), w = cvs.clientWidth, h = cvs.clientHeight;
         if (w !== W || h !== H) { W = w; H = h; cvs.width = Math.round(w * dpr); cvs.height = Math.round(h * dpr); }
         st.shake *= .985; st.wind += ((st.windOn ? 1 : 0) - st.wind) * .03;
         gl.viewport(0, 0, cvs.width, cvs.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.useProgram(P);

@@ -66,7 +66,7 @@ void main(){
     gl.uniform1i(U.uTex, 0); gl.uniform1i(U.uRaw, 1);
     return {
       draw(s) {
-        const dpr = Math.min(devicePixelRatio || 1, 2), w = Math.round(canvas.clientWidth * dpr), h = Math.round(canvas.clientHeight * dpr);
+        const dpr = Math.min(devicePixelRatio || 1, window.VC_DPR || 2), w = Math.round(canvas.clientWidth * dpr), h = Math.round(canvas.clientHeight * dpr);
         if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
         gl.viewport(0, 0, w, h); gl.useProgram(P);
         gl.uniform2f(U.uRes, w, h); gl.uniform1f(U.uT, s.t); gl.uniform1f(U.uTilt, s.tilt); gl.uniform1f(U.uYaw, s.yaw); gl.uniform1f(U.uDist, s.dist);

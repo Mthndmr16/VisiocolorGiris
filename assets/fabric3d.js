@@ -213,7 +213,7 @@ varying vec2 vUv0; varying vec3 vVN; uniform float uWR, uHasPat, uJac, uRelief, 
     return {
       frame(t) {
         const w = canvas.clientWidth, h = canvas.clientHeight;
-        if (w !== W || h !== H) { W = w; H = h; R.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
+        if (w !== W || h !== H) { W = w; H = h; R.setPixelRatio(Math.min(devicePixelRatio || 1, window.VC_DPR || 2)); R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
         for (let i = 0; i < 4; i++) camC[i] += (camT[i] - camC[i]) * .08;
         const [a, b, d, ty] = camC; cam.position.set(Math.sin(a) * Math.cos(b) * d, ty + Math.sin(b) * d, Math.cos(a) * Math.cos(b) * d); cam.lookAt(0, ty, 0);
         shake *= .985; const now = performance.now() / 1000; while (pokes.length && now - pokes[0].t0 > 3) pokes.shift();

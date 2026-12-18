@@ -81,7 +81,7 @@ void main(){
     let W = 0, Hh = 0, cam = null, railHalf = 3, active = H;
     const eye = [0, .1, 6.2], tgt = [0, -.05, 0], fov = .62;
     function layout() {
-      const dpr = Math.min(devicePixelRatio || 1, 2); W = stage.clientWidth; Hh = stage.clientHeight;
+      const dpr = Math.min(devicePixelRatio || 1, window.VC_DPR || 2); W = stage.clientWidth; Hh = stage.clientHeight;
       cv.width = c2.width = Math.round(W * dpr); cv.height = c2.height = Math.round(Hh * dpr); g2.setTransform(dpr, 0, 0, dpr, 0, 0);
       const asp = W / Hh;
       eye[2] = asp < 1 ? 8.4 : 6.2;

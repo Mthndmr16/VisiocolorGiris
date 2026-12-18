@@ -17,7 +17,7 @@
   const toHex = c => '#' + c.map(v => Math.round(clamp(v, 0, 255)).toString(16).padStart(2, '0')).join('').toUpperCase();
   const LIN = new Float32Array(256).map((_, i) => Math.pow(i / 255, 2.2));
   const gam = x => 255 * Math.pow(clamp(x, 0, 1), 1 / 2.2);
-  const dpr = () => Math.min(devicePixelRatio || 1, 2);
+  const dpr = () => Math.min(devicePixelRatio || 1, window.VC_DPR || 2);
   function fit(cv, w, h) { const d = dpr(), W = Math.round(w * d), H = Math.round(h * d); if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; } const g = cv.getContext('2d'); g.setTransform(d, 0, 0, d, 0, 0); return g; }
 
   // recolour by channel ratio (keeps every shade of the original)
