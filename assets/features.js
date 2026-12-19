@@ -121,9 +121,40 @@
     let tpat = null;
     Promise.all([loadImg('visuals/manken/f_ottoman_elbise.webp'), loadImg('patterns/gen/ottoman.webp')]).then(([a, b]) => { ph = a; pat = b; }).catch(() => {});
     let last = '';
+    const ss5 = x => x * x * x * (x * (x * 6 - 15) + 10);
+    // the folds of the photographed cloth as a mesh displacement; a = 1 folded, 0 flat
+    const DW = (u, v, a) => [a * (Math.sin(v * 3.3 + 1) * .085 + (u - .5) * (v - .5) * .3), a * (Math.sin(u * 4.1) * .065 - (u - .5) * .1)];
+    // texture-mapped triangle mesh: every cell is two affine triangles, so the cloth bends without cracks
+    function tri(g, img, s0, s1, s2, d0, d1, d2) {
+      const den = (s1[0] - s0[0]) * (s2[1] - s0[1]) - (s2[0] - s0[0]) * (s1[1] - s0[1]); if (!den) return;
+      const a = ((d1[0] - d0[0]) * (s2[1] - s0[1]) - (d2[0] - d0[0]) * (s1[1] - s0[1])) / den, b = ((d1[1] - d0[1]) * (s2[1] - s0[1]) - (d2[1] - d0[1]) * (s1[1] - s0[1])) / den;
+      const c = ((d2[0] - d0[0]) * (s1[0] - s0[0]) - (d1[0] - d0[0]) * (s2[0] - s0[0])) / den, d = ((d2[1] - d0[1]) * (s1[0] - s0[0]) - (d1[1] - d0[1]) * (s2[0] - s0[0])) / den;
+      const e = d0[0] - a * s0[0] - c * s0[1], f = d0[1] - b * s0[0] - d * s0[1];
+      const cx = (d0[0] + d1[0] + d2[0]) / 3, cy = (d0[1] + d1[1] + d2[1]) / 3, ex = q => [q[0] + (q[0] - cx) * .04 + Math.sign(q[0] - cx) * .6, q[1] + (q[1] - cy) * .04 + Math.sign(q[1] - cy) * .6];
+      const A = ex(d0), B = ex(d1), C = ex(d2);
+      g.save(); g.beginPath(); g.moveTo(A[0], A[1]); g.lineTo(B[0], B[1]); g.lineTo(C[0], C[1]); g.closePath(); g.clip();
+      g.setTransform(a, b, c, d, e, f);
+      const x0 = Math.min(s0[0], s1[0], s2[0]), y0 = Math.min(s0[1], s1[1], s2[1]), x1 = Math.max(s0[0], s1[0], s2[0]), y1 = Math.max(s0[1], s1[1], s2[1]);
+      g.drawImage(img, x0 - 1, y0 - 1, x1 - x0 + 2, y1 - y0 + 2, x0 - 1, y0 - 1, x1 - x0 + 2, y1 - y0 + 2);
+      g.restore();
+    }
+    function warpDraw(g, S, a, alpha) {
+      const sx = BX * ph.naturalWidth, sy = BY * ph.naturalHeight, ss = BS * ph.naturalWidth, N = 12, base = g.getTransform();
+      g.globalAlpha = alpha;
+      const src = (u, v) => [sx + u * ss, sy + v * ss], dst = (u, v) => { const d = DW(u, v, a); return [base.a * (u + d[0]) * S + base.e, base.d * (v + d[1]) * S + base.f]; };
+      for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+        const u0 = i / N, v0 = j / N, u1 = (i + 1) / N, v1 = (j + 1) / N;
+        tri(g, ph, src(u0, v0), src(u1, v0), src(u1, v1), dst(u0, v0), dst(u1, v0), dst(u1, v1));
+        tri(g, ph, src(u0, v0), src(u1, v1), src(u0, v1), dst(u0, v0), dst(u1, v1), dst(u0, v1));
+      }
+      g.setTransform(base); g.globalAlpha = 1;
+    }
+    const flyCv = document.createElement('canvas'); flyCv.width = flyCv.height = 260; flyCv.style.cssText = 'width:100%;height:100%;display:block;border-radius:inherit'; fly.appendChild(flyCv); const fg = flyCv.getContext('2d');
+    const patchFig = patchCv.parentElement; { const pins = document.createElement('div'); pins.className = 'cx-pins'; pins.innerHTML = '<i></i><i></i><i></i><i></i>'; patchFig.appendChild(pins); }
+    const TILT = (k, z) => `perspective(900px) rotateX(${(16 * k).toFixed(2)}deg) rotateY(${(-24 * k).toFixed(2)}deg) rotateZ(${(-5 * k).toFixed(2)}deg)${z ? ` scale(${(1 - .06 * k).toFixed(3)})` : ''}`;
     function frame(p, now) {
       if (!ph) return;
-      const det = smooth(seg(p, .02, .2)), samp = smooth(seg(p, .2, .32)), flyK = ease(seg(p, .3, .42)), unw = (x => x * x * x * (x * (x * 6 - 15) + 10))(seg(p, .43, .66)), rep = smooth(seg(p, .66, .9));
+      const det = smooth(seg(p, .02, .2)), samp = smooth(seg(p, .2, .32)), flyK = seg(p, .3, .43), unw = seg(p, .44, .72), rep = smooth(seg(p, .74, .94));
       sec.style.setProperty('--det', det.toFixed(3)); sec.style.setProperty('--samp', samp.toFixed(3)); sec.style.setProperty('--unw', unw.toFixed(3)); sec.style.setProperty('--rep', rep.toFixed(3));
       sec.style.setProperty('--fly', flyK.toFixed(3));
       steps.forEach((li, i) => li.classList.toggle('on', [det > .5, samp > .5, unw > .5, rep > .5][i]));
@@ -133,26 +164,31 @@
       const pr = photo.getBoundingClientRect(), cr = patchCv.getBoundingClientRect(), sr = sec.querySelector('.cx-stage').getBoundingClientRect();
       const bx = pr.left + pr.width * BX - sr.left, by = pr.top + pr.height * BY - sr.top, bw = pr.width * BS;
       const ex = cr.left - sr.left, ey = cr.top - sr.top, ew = cr.width;
-      fly.style.transform = `translate(${lerp(bx, ex, flyK).toFixed(1)}px,${(lerp(by, ey, flyK) - Math.sin(Math.PI * flyK) * 60).toFixed(1)}px) rotate(${(Math.sin(Math.PI * flyK) * -8).toFixed(2)}deg)`;
-      fly.style.width = fly.style.height = lerp(bw, ew, flyK).toFixed(1) + 'px'; fly.style.opacity = flyK > 0 ? (1 - smooth(seg(flyK, .96, 1))).toFixed(3) : 0;
-      if (!fly.style.backgroundImage) fly.style.backgroundImage = `url(${ph.src})`;
-      fly.style.backgroundSize = `${(lerp(bw, ew, flyK) / BS).toFixed(1)}px auto`; fly.style.backgroundPosition = `${(-BX / BS * lerp(bw, ew, flyK)).toFixed(1)}px ${(-BY * ph.naturalHeight / ph.naturalWidth / BS * lerp(bw, ew, flyK)).toFixed(1)}px`;
+      const fk = ss5(flyK), pcK = 1 - ss5(seg(unw, 0, .38));
+      fly.style.transform = `translate(${lerp(bx, ex, flyK).toFixed(1)}px,${(lerp(by, ey, flyK) - Math.sin(Math.PI * flyK) * 70).toFixed(1)}px) ` + TILT(fk, false);
+      fly.style.transformOrigin = '50% 50%';
+      fly.style.width = fly.style.height = lerp(bw, ew, flyK).toFixed(1) + 'px'; fly.style.opacity = flyK > 0 ? (1 - smooth(seg(flyK, .97, 1))).toFixed(3) : 0;
+      if (flyK > 0 && flyK < 1) { fg.clearRect(0, 0, 260, 260); warpDraw(fg, 260, fk, 1); }
+      patchFig.style.transform = flyK > .96 ? TILT(pcK, false) : ''; patchFig.style.setProperty('--pin', (flyK > .96 ? pcK * smooth(seg(flyK, .96, 1)) : 0).toFixed(3));
       // middle panel: the photographed patch, folded and in perspective, is pulled flat on a mesh; then the clean tile replaces it
-      const key = [unw.toFixed(3), (flyK > .95 ? flyK.toFixed(3) : 0), rep.toFixed(3)].join();
+      const key = [unw.toFixed(4), (flyK > .95 ? flyK.toFixed(3) : 0), rep.toFixed(3)].join();
       if (key !== last) {
         last = key; const S = patchCv.width; pg.clearRect(0, 0, S, S);
         if (flyK > .96) {
-          // the lifted square lands as it was; a correction mesh settles on its folds, then straightens while the clean tile comes through
-          const sx = BX * ph.naturalWidth, sy = BY * ph.naturalHeight, ss = BS * ph.naturalWidth, N = 12, a = 1 - unw;
-          pg.globalAlpha = smooth(seg(flyK, .96, 1)); pg.drawImage(ph, sx, sy, ss, ss, 0, 0, S, S);
-          const cl = smooth(seg(unw, .3, .95)), sc = 1 + .06 * Math.sin(Math.PI * cl);
-          pg.globalAlpha = cl; pg.save(); pg.translate(S / 2, S / 2); pg.scale(sc, sc); pg.drawImage(pat, 0, 0, pat.naturalWidth * .5, pat.naturalHeight * .5, -S / 2, -S / 2, S, S); pg.restore(); pg.globalAlpha = 1;
-          const D = (u, v) => [a * (Math.sin(v * 3.3 + 1) * .05 + (u - .5) * (v - .5) * .18), a * (Math.sin(u * 4.1) * .04 - (u - .5) * .06)];
-          const la = .8 * smooth(seg(unw, 0, .18)) * (1 - smooth(seg(unw, .7, 1)));
+          // landed: perspective is corrected on four corner pins, then the folds are pulled flat on the mesh,
+          // then a scan line wipes the corrected photo into the clean, seamless tile
+          const a = 1 - ss5(seg(unw, .15, .62)), wipe = ss5(seg(unw, .56, 1));
+          warpDraw(pg, S, a, 1);
+          if (wipe > 0) {
+            const wx = wipe * S * 1.08 - S * .04; pg.save(); pg.beginPath(); pg.rect(0, 0, Math.max(0, wx), S); pg.clip();
+            pg.drawImage(pat, 0, 0, pat.naturalWidth * .5, pat.naturalHeight * .5, 0, 0, S, S); pg.restore();
+            if (wipe < 1) { const gr = pg.createLinearGradient(wx - 60, 0, wx + 6, 0); gr.addColorStop(0, 'rgba(39,190,241,0)'); gr.addColorStop(.85, 'rgba(39,190,241,.35)'); gr.addColorStop(1, 'rgba(255,255,255,.95)'); pg.fillStyle = gr; pg.fillRect(wx - 60, 0, 66, S); }
+          }
+          const la = .85 * (1 - ss5(seg(unw, .58, .8)));
           if (la > .005) {
-            pg.strokeStyle = `rgba(39,190,241,${la.toFixed(3)})`; pg.lineWidth = 1.2; pg.shadowColor = 'rgba(39,190,241,.8)'; pg.shadowBlur = 6;
-            for (let k = 0; k <= N; k++) { pg.beginPath(); for (let t = 0; t <= N * 2; t++) { const d = D(k / N, t / N / 2), x = (k / N + d[0]) * S, y = (t / N / 2 + d[1]) * S; t ? pg.lineTo(x, y) : pg.moveTo(x, y); } pg.stroke(); pg.beginPath(); for (let t = 0; t <= N * 2; t++) { const d = D(t / N / 2, k / N), x = (t / N / 2 + d[0]) * S, y = (k / N + d[1]) * S; t ? pg.lineTo(x, y) : pg.moveTo(x, y); } pg.stroke(); }
-            pg.shadowBlur = 0;
+            pg.save(); pg.strokeStyle = `rgba(39,190,241,${la.toFixed(3)})`; pg.lineWidth = 1.3; pg.shadowColor = 'rgba(39,190,241,.9)'; pg.shadowBlur = 8;
+            const N = 10; for (let k = 0; k <= N; k++) { for (const ax of [0, 1]) { pg.beginPath(); for (let t = 0; t <= 20; t++) { const u = ax ? k / N : t / 20, v = ax ? t / 20 : k / N, d = DW(u, v, a); const x = (u + d[0]) * S, y = (v + d[1]) * S; t ? pg.lineTo(x, y) : pg.moveTo(x, y); } pg.stroke(); } }
+            pg.restore();
           }
         }
         // right panel: the tile repeats outward with its seams glowing once
@@ -197,66 +233,47 @@
 
   // ══════════ 4. WEAVE & JACQUARD ══════════
   const JQ = (() => {
-    const sec = $('#jakar'); if (!sec) return null;
-    const cv = $('.jq-cv', sec), cam = $('.jq-cam', sec), badge = $('.jq-badge', sec), steps = $$('.jq-steps li', sec);
-    const N = 72; let M = null, LIFT = null, RISK = null, riskN = 0, maxF = 0; let last = '';
+    const sec = $('#jakar'); if (!sec || !window.VisioJacquard) return null;
+    const cv = $('.jq-cv', sec), badge = $('.jq-badge', sec), steps = $$('.jq-steps li', sec);
+    const N = 120; let J = null, riskN = 0, maxF = 0; const ss5 = x => x * x * x * (x * (x * 6 - 15) + 10);
     loadImg('patterns/gen/ottoman.webp').then(img => {
       const c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0, N, N);
-      const d = g.getImageData(0, 0, N, N).data; M = new Uint8Array(N * N);
-      for (let i = 0; i < N * N; i++) { const l = .3 * d[i * 4] + .59 * d[i * 4 + 1] + .11 * d[i * 4 + 2]; M[i] = l > 95 ? 1 : 0; }
-      // lifting plan: ground 5-end satin (warp shows rarely), figure 3/1 twill (warp mostly up)
-      LIFT = new Uint8Array(N * N);
-      for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const k = j * N + i; LIFT[k] = M[k] ? ((i + j) % 4 !== 0 ? 1 : 0) : ((i * 2 + j) % 5 === 0 ? 1 : 0); }
-      // add a few long floats where figure edges meet, then find every float longer than 6
-      for (let j = 0; j < N; j += 9) for (let i = 8; i < 18; i++) LIFT[j * N + ((i + j * 3) % N)] = 1;
-      RISK = new Uint8Array(N * N);
-      for (let j = 0; j < N; j++) { let run = 1; for (let i = 1; i <= N; i++) { const same = i < N && LIFT[j * N + i] === LIFT[j * N + i - 1]; if (same) run++; else { if (run >= 7) { riskN++; maxF = Math.max(maxF, run); for (let k = i - run; k < i; k++) RISK[j * N + k] = 1; } run = 1; } } }
+      const d = g.getImageData(0, 0, N, N).data, M = new Uint8Array(N * N), LIFT = new Uint8Array(N * N), RISK = new Uint8Array(N * N), TIE = new Uint8Array(N * N);
+      for (let k = 0; k < N * N; k++) M[k] = (.3 * d[k * 4] + .59 * d[k * 4 + 1] + .11 * d[k * 4 + 2]) > 92 ? 1 : 0;
+      // true damask: the figure is a warp-faced 5-end satin, the ground the same satin weft-faced
+      for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const k = j * N + i, s5 = (i * 2 + j) % 5 === 0; LIFT[k] = M[k] ? (s5 ? 0 : 1) : (s5 ? 1 : 0); }
+      // a few long weft floats where the figure meets the ground — the risk map finds them, the editor ties them
+      for (let j = 3; j < N; j += 11) { const i0 = (j * 7) % (N - 16); for (let i = i0; i < i0 + 12; i++) LIFT[j * N + i] = 0; }
+      for (let j = 0; j < N; j++) { let run = 1; for (let i = 1; i <= N; i++) { const same = i < N && LIFT[j * N + i] === LIFT[j * N + i - 1]; if (same) run++; else { if (run >= 8) { riskN++; maxF = Math.max(maxF, run); for (let k = i - run; k < i; k++) { RISK[j * N + k] = 1; if ((k - (i - run)) % 4 === 3) TIE[j * N + k] = 1; } } run = 1; } } }
+      const data = new Uint8Array(N * N * 4);
+      for (let k = 0; k < N * N; k++) { data[k * 4] = LIFT[k] ? 255 : 0; data[k * 4 + 1] = RISK[k] ? 255 : 0; data[k * 4 + 2] = TIE[k] ? 255 : 0; data[k * 4 + 3] = M[k] ? 255 : 0; }
+      try { J = VisioJacquard.create(cv, data, N); } catch (e) { console.warn('jacquard', e); }
     }).catch(() => {});
+    let lastP = -1;
     function frame(p, now) {
-      if (!M) return;
-      const draw = seg(p, .02, .2), zoom = ease(seg(p, .2, .34)) * (1 - ease(seg(p, .6, .74))), weaveK = smooth(seg(p, .22, .34)), risk = seg(p, .36, .48), fix = smooth(seg(p, .5, .58)), woven = smooth(seg(p, .6, .76)), tilt = smooth(seg(p, .66, .86)), exp = smooth(seg(p, .88, .96));
-      steps.forEach((li, i) => li.classList.toggle('on', [draw > .3, weaveK > .5 && woven < .5, risk > .2 && woven < .5, woven > .5, exp > .5][i]));
-      sec.style.setProperty('--exp', exp.toFixed(3)); sec.style.setProperty('--risk', (risk * (1 - woven)).toFixed(3));
-      badge.textContent = woven > .5 ? `${N} × ${N} ilmek · gece mavisi çözgü · altın atkı` : fix > .5 ? `✓ ${riskN} yüzme bağlandı · en uzun ${maxF} tel → 4 tel` : risk > 0 ? `⚠ ${riskN} uzun yüzme · en uzun ${maxF} tel` : weaveK > .5 ? 'Zemin: 5\'li saten · Figür: 3/1 dimi' : 'Point-paper karton · 72 × 72';
-      cam.style.transform = `perspective(1600px) rotateX(${(tilt * 42).toFixed(2)}deg) rotateZ(${(tilt * -14).toFixed(2)}deg) scale(${(1 + zoom * 2.4 - tilt * .08).toFixed(3)})`;
-      cam.style.transformOrigin = `${(40 + zoom * 0).toFixed(1)}% 42%`;
-      const W = cv.clientWidth, key = [draw.toFixed(3), weaveK.toFixed(2), risk.toFixed(3), fix.toFixed(2), woven.toFixed(3), W].join();
-      if (key === last) return; last = key;
-      const g = fit(cv, W, W), c = W / N;
-      g.fillStyle = '#0c0d12'; g.fillRect(0, 0, W, W);
-      const rows = draw * N;
-      const NAVY = [24, 32, 66], GOLD = [214, 170, 92], PAPER = [240, 236, 226], INK = [24, 26, 34];
-      for (let j = 0; j < N; j++) {
-        if (j > rows) break; const rowK = clamp(rows - j);
-        for (let i = 0; i < N; i++) {
-          const k = j * N + i, x = i * c, y = j * c, up = LIFT[k];
-          // point paper: figure / ground first, then the black-and-white lifting plan
-          let col = M[k] ? GOLD : NAVY;
-          if (weaveK > 0) { const pp = up ? INK : PAPER, tint = M[k] ? [232, 206, 150] : [190, 200, 228]; const b = up ? pp : tint; col = col.map((v, q) => lerp(v, b[q], weaveK)); }
-          if (risk > 0 && RISK[k]) { const fl = fix > 0 && (i % 4 === 0) ? fix : 0; const rr = [235, 64, 52]; col = col.map((v, q) => lerp(v, rr[q], risk * (1 - fl) * .85)); if (fl > .5) col = [60, 210, 140]; }
-          if (woven > 0) {
-            // the woven cloth: a warp (vertical) or weft (horizontal) yarn on top in this cell
-            const wc = up ? NAVY.map(v => v * 1.3) : GOLD, sh = up ? (1 - Math.abs((i % 1) - .5)) : 1;
-            col = col.map((v, q) => lerp(v, wc[q], woven));
-          }
-          g.globalAlpha = rowK; g.fillStyle = `rgb(${col[0] | 0},${col[1] | 0},${col[2] | 0})`;
-          if (woven > .02) {
-            const gap = c * .08 * woven;
-            g.fillRect(x + (up ? gap : 0), y + (up ? 0 : gap), c - (up ? 2 * gap : 0), c - (up ? 0 : 2 * gap));
-            // yarn roundness
-            const gr = up ? g.createLinearGradient(x, 0, x + c, 0) : g.createLinearGradient(0, y, 0, y + c);
-            gr.addColorStop(0, `rgba(0,0,0,${(.45 * woven).toFixed(3)})`); gr.addColorStop(.45, `rgba(255,255,255,${(.18 * woven).toFixed(3)})`); gr.addColorStop(1, `rgba(0,0,0,${(.5 * woven).toFixed(3)})`);
-            g.fillStyle = gr; g.fillRect(x, y, c, c);
-          } else g.fillRect(x, y, c, c);
-        }
-      }
-      g.globalAlpha = 1;
-      // the point-paper grid (fades out as the cloth is woven)
-      const gridA = (1 - woven) * .5;
-      if (gridA > .01) { g.strokeStyle = `rgba(120,130,150,${(gridA * .35).toFixed(3)})`; g.lineWidth = .5; g.beginPath(); for (let k = 0; k <= N; k++) { g.moveTo(k * c, 0); g.lineTo(k * c, W); g.moveTo(0, k * c); g.lineTo(W, k * c); } g.stroke();
-        g.strokeStyle = `rgba(160,170,190,${(gridA * .8).toFixed(3)})`; g.lineWidth = 1; g.beginPath(); for (let k = 0; k <= N; k += 8) { g.moveTo(k * c, 0); g.lineTo(k * c, W); g.moveTo(0, k * c); g.lineTo(W, k * c); } g.stroke(); }
-      // the card reader line while the design is punched in
-      if (draw < 1) { const yy = rows * c; g.fillStyle = 'rgba(39,190,241,.9)'; g.fillRect(0, yy - 1, W, 2); g.fillStyle = 'rgba(39,190,241,.15)'; g.fillRect(0, yy - 30, W, 30); }
+      if (!J) return;
+      const W = cv.clientWidth, H = cv.clientHeight; if (!W) return;
+      const M = window.VC_MOB;
+      const plan = seg(p, .0, .13), risk = seg(p, .13, .2), fix = ss5(seg(p, .2, .27)), dive = ss5(seg(p, .27, .42)), yarn = ss5(seg(p, .31, .42));
+      const weave = seg(p, .38, .76), back = ss5(seg(p, .42, .78)), reveal = ss5(seg(p, .74, .93)), exp = ss5(seg(p, .9, .97));
+      // camera: the whole sheet → a dive onto the fell line → pulling back while it weaves → a low raking look at the cloth
+      const zFull = Math.min(H * .86, (M ? W * .94 : W * .5)) / N, zMacro = H / (M ? 6 : 8.5), zEnd = zFull * (M ? 1.9 : 2.5);
+      const offX = M ? 0 : -W * .2, offY = M ? -H * .14 : 0;
+      const sheetC = [N / 2 + offX / zFull, N / 2 + offY / zFull];
+      const rows = lerp(7, N * 2.2, ss5(weave));
+      const zoomA = Math.exp(lerp(Math.log(zFull), Math.log(zMacro), dive));
+      const zoom = Math.exp(lerp(Math.log(zoomA), Math.log(zEnd), back));
+      const follow = [N * .38, rows - (H * .18) / zoom];
+      let cx = lerp(sheetC[0], follow[0], dive), cy = lerp(sheetC[1], follow[1], dive);
+      const endC = [N * .5 + offX / zEnd * .4, N * .62 + offY / zEnd];
+      cx = lerp(cx, endC[0], back); cy = lerp(cy, endC[1], back);
+      const tilt = .32 * dive * (1 - back) + .62 * reveal, yaw = -.12 * dive + .16 * back - .38 * reveal;
+      const light = .55 + now / 1000 * .18 * (1 - reveal) + reveal * Math.PI * 1.3;
+      J.draw({ t: now / 1000, cx, cy, zoom, tilt, yaw, rows: yarn > 0 ? rows : 1e5, plan: plan * N, yarn, risk: risk * (1 - yarn), fix, light });
+      const st = [plan > 0 && risk < .3, risk >= .3 && yarn < .5, yarn >= .5 && reveal < .3, reveal >= .3 && exp < .5, exp >= .5];
+      if (lastP !== st.indexOf(true)) { lastP = st.indexOf(true); steps.forEach((li, i) => li.classList.toggle('on', st[i])); }
+      sec.style.setProperty('--exp', exp.toFixed(3)); sec.style.setProperty('--risk', (risk * (1 - yarn)).toFixed(3));
+      badge.textContent = reveal > .3 ? 'Işık döndükçe damask figürü parlıyor · 5\'li çözgü / atkı saten' : yarn > .5 ? `${N} çözgü · gece mavisi ipek · altın metal atkı · ${Math.min(9999, Math.round(rows * 4))} atkı` : fix > .5 ? `✓ ${riskN} yüzme bağlandı · en uzun ${maxF} tel → 4 tel` : risk > 0 ? `⚠ ${riskN} uzun yüzme · en uzun ${maxF} tel` : `Point-paper · ${N} × ${N} ilmek`;
     }
     return { sec, frame };
   })();

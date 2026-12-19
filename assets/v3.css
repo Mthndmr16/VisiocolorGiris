@@ -1354,3 +1354,34 @@ main { position: relative; z-index: 1; }
   .gal-arw { bottom: 52px; right: var(--gut); } .gn-b { width: 42px; height: 42px; font-size: 17px; }
 }
 .gal-styles span { cursor: pointer; pointer-events: auto; } .gal-styles { pointer-events: auto; }
+
+/* ════════ v4.0 · tek kamera, tek 3D dünya ════════ */
+.world { position: fixed; inset: 0; z-index: 0; pointer-events: none; opacity: 0; perspective: 600px; overflow: hidden; }
+.w-floor, .w-ceil { position: absolute; left: -60%; right: -60%; height: 120%; background-image: linear-gradient(rgba(39, 190, 241, .22) 1px, transparent 1px), linear-gradient(90deg, rgba(139, 92, 255, .2) 1px, transparent 1px); background-size: 90px 90px; }
+.w-floor { top: 55%; transform-origin: 50% 0; transform: rotateX(76deg); -webkit-mask-image: linear-gradient(transparent, #000 20%, transparent 80%); mask-image: linear-gradient(#000 0%, transparent 70%); }
+.w-ceil { bottom: 55%; transform-origin: 50% 100%; transform: rotateX(-76deg); opacity: .45; mask-image: linear-gradient(0deg, #000 0%, transparent 70%); }
+.w-glow { position: absolute; left: 0; right: 0; top: 40%; height: 20%; background: radial-gradient(50% 50% at 50% 50%, rgba(39, 190, 241, .18), transparent 70%); }
+#main { position: relative; z-index: 1; }
+.pinsec[data-auto], .pinsec[data-manual] { height: 150vh !important; height: 150svh !important; }
+@media (max-width: 760px) { .pinsec[data-auto], .pinsec[data-manual] { height: 140dvh !important; } }
+.cx-patch { position: relative; transform-style: preserve-3d; will-change: transform; }
+.cx-pins { position: absolute; left: 0; top: 0; width: 100%; aspect-ratio: 1; pointer-events: none; opacity: var(--pin, 0); }
+.cx-pins i { position: absolute; width: 14px; height: 14px; margin: -7px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 3px rgba(39,190,241,.9), 0 0 16px rgba(39,190,241,.9); }
+.cx-pins i:nth-child(1) { left: 0; top: 0; } .cx-pins i:nth-child(2) { left: 100%; top: 0; } .cx-pins i:nth-child(3) { left: 0; top: 100%; } .cx-pins i:nth-child(4) { left: 100%; top: 100%; }
+.cx-fly { box-shadow: 0 30px 50px -14px #000, 0 0 0 2px rgba(255,255,255,.9), 0 0 24px rgba(39,190,241,.5); overflow: hidden; }
+/* jakar · tam ekran dokuma sahnesi */
+.jq .pin { display: block !important; padding: 0 !important; background: #050508; overflow: hidden; }
+.jq-cv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; border-radius: 0; box-shadow: none; }
+.jq-copy { position: absolute; left: var(--gut); top: 50%; translate: 0 -50%; width: min(400px, 32vw); z-index: 2; padding: 26px; border-radius: 22px; background: linear-gradient(160deg, rgba(10, 11, 16, .82), rgba(10, 11, 16, .55)); backdrop-filter: blur(14px); border: 1px solid rgba(255, 255, 255, .07); }
+.jq-legend { left: auto; right: var(--gut); top: 96px; z-index: 2; }
+.jq-legend i.f { background: linear-gradient(90deg, #1b2550, #3a4c8f); } .jq-legend i.g { background: linear-gradient(90deg, #a77d2e, #e6c27a); }
+.jq-badge { z-index: 2; left: auto; right: var(--gut); translate: none; bottom: 84px; }
+.jq-exp { z-index: 2; left: auto; right: var(--gut); translate: none; }
+.jq-steps li.on { color: #fff; border-color: rgba(214, 170, 92, .55); background: rgba(214, 170, 92, .12); }
+@media (max-width: 760px) {
+  .jq .pin { display: block !important; }
+  .jq-copy { left: 10px; right: 10px; top: 62px; translate: none; width: auto; padding: 14px 16px; border-radius: 16px; }
+  .jq-copy .lead { display: none !important; }
+  .jq-legend { display: none; }
+  .jq-badge { right: 10px; left: 10px; bottom: 56px; text-align: center; white-space: normal; } .jq-exp { right: 10px; left: 10px; bottom: 12px; justify-content: center; flex-wrap: wrap; }
+}

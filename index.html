@@ -23,9 +23,9 @@ window.VCAuto = (function () {
   return { p, seek(el, v) { const s = st(el); s.p = v; s.hold = 0; } };
 })();
 </script>
-<script>window.VC_MOB = matchMedia("(max-width: 760px)").matches; window.VC_DPR = window.VC_MOB ? 1.5 : 2;</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<script>(function () { const mq = matchMedia("(max-width: 760px)"); Object.defineProperty(window, "VC_MOB", { get: () => mq.matches }); Object.defineProperty(window, "VC_DPR", { get: () => mq.matches ? 1.5 : 2 }); })();</script>
 <title>Visiocolor | Yapay Zeka Destekli Tekstil Tasarım, Renk ve 3D Stüdyosu</title>
 <meta name="description" content="Metinden raportlu desen, tek tıkla renk yolu, otomatik renk ayrımı, 8x netleştirme ve 3D kumaş giydirme. Tekstil stüdyosunun tamamı tarayıcıda ya da kendi fabrikanızda.">
 <meta name="theme-color" content="#09090c">
@@ -324,20 +324,18 @@ window.VCAuto = (function () {
 </section>
 
 <!-- ═══ 8. Hanger rack ═══ -->
-<section class="pinsec jq" id="jakar" data-auto="16" data-pil="3" data-chip="Dokuma &amp; Jakar" aria-labelledby="jq-h" style="--h:380vh">
+<section class="pinsec jq" id="jakar" data-auto="24" data-pil="3" data-chip="Dokuma &amp; Jakar" aria-labelledby="jq-h" style="--h:380vh">
   <div class="pin">
+    <canvas class="jq-cv" aria-label="Jakar kaldırma planı ve ipek-metal damask dokuma simülasyonu"></canvas>
     <div class="jq-copy">
       <p class="eyebrow"><i></i>Kumaş &amp; 3D · Dokuma &amp; Jakar Editörü</p>
       <h2 id="jq-h" class="mx"><span>PİKSELDEN</span><span class="c">ÖRGÜYE.</span></h2>
-      <p class="lead">Desen point-paper kartona dökülür, her bölgeye bir armür örgüsü atanır, uzun yüzmeler daha tezgâha gitmeden bulunur ve bağlanır. Sonra kumaş ekranda iplik iplik dokunur.</p>
-      <ol class="jq-steps mono"><li><b>01</b> Point-paper karton</li><li><b>02</b> Armür örgü ataması</li><li><b>03</b> Yüzme risk haritası</li><li><b>04</b> Dokuma simülasyonu</li><li><b>05</b> WIF · JC5 · EP dışa aktarım</li></ol>
+      <p class="lead">Desen point-paper kartona dökülür; uzun yüzmeler daha tezgâha gitmeden bulunur ve bağlanır. Sonra kumaş ekranda iplik iplik dokunur ve ışık döndükçe damask figürü parlar.</p>
+      <ol class="jq-steps mono"><li><b>01</b> Point-paper kaldırma planı</li><li><b>02</b> Yüzme risk haritası</li><li><b>03</b> İplik iplik dokuma</li><li><b>04</b> Işıkta damask testi</li><li><b>05</b> WIF · JC5 · EP dışa aktarım</li></ol>
     </div>
-    <div class="jq-stage">
-      <div class="jq-cam"><canvas class="jq-cv" aria-label="Jakar point-paper kartonu ve dokuma simülasyonu"></canvas></div>
-      <div class="jq-legend mono"><span><i class="g"></i>Zemin · 5'li saten</span><span><i class="f"></i>Figür · 3/1 dimi</span><span class="r"><i></i>Yüzme riski</span></div>
-      <p class="jq-badge mono"></p>
-      <div class="jq-exp mono"><span>WIF</span><span>JC5</span><span>EP</span><span>BMP</span><b>Dokuma makinesine gönder →</b></div>
-    </div>
+    <div class="jq-legend mono"><span><i class="f"></i>Figür · 5'li çözgü saten</span><span><i class="g"></i>Zemin · 5'li atkı saten</span><span class="r"><i></i>Yüzme riski</span></div>
+    <p class="jq-badge mono"></p>
+    <div class="jq-exp mono"><span>WIF</span><span>JC5</span><span>EP</span><span>BMP</span><b>Dokuma makinesine gönder →</b></div>
   </div>
 </section>
 <section class="rack" id="aski" data-pil="3" data-chip="Kumaş Askısı" aria-labelledby="rk-h">
@@ -517,6 +515,7 @@ window.VCAuto = (function () {
 <script src="assets/repeat3d.js"></script>
 <script src="assets/vendor/qrcode.min.js"></script>
 <script src="assets/app.js"></script>
+<script src="assets/jacquard.js"></script>
 <script src="assets/features.js"></script>
 </body>
 </html>
