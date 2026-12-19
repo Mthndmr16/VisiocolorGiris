@@ -1382,3 +1382,4 @@ main { position: relative; z-index: 1; }
 .fb2-open { top: auto !important; bottom: 22px; right: 50% !important; translate: 50% 0; }
 .mods .mod::before { background: radial-gradient(260px 260px at var(--mx, 50%) var(--my, 50%), rgba(39, 190, 241, .16), rgba(139, 92, 255, .08) 45%, transparent 70%) !important; -webkit-mask: none !important; mask: none !important; }
 .kc-dc { overflow: hidden; } .kc-dci { position: absolute; inset: 0; background-size: 200%; background-position: center top; border-radius: inherit; }
+html, body { overflow-x: clip; }
