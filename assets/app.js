@@ -69,6 +69,8 @@
   const top = $('.top'), thread = $('.scroll-thread i');
   $('.yr') && ($('.yr').textContent = new Date().getFullYear());
   $$('.h2.reveal, .h-xl.reveal').forEach(h => { h.innerHTML = h.innerHTML.split(/<br\s*\/?>/i).map(l => `<span class="ln"><span>${l}</span></span>`).join(''); });
+  // section images arrive when their section comes near (no lazy-loading surprises inside pinned scenes)
+  $$('img[data-vsrc]').forEach(im => VCNear(im.closest('section') || im).then(() => { im.src = im.dataset.vsrc; }));
   const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -12% 0px' });
   $$('.reveal, .mx:not(.hero-h)').forEach(el => io.observe(el));
   const cio = new IntersectionObserver(es => es.forEach(e => {
@@ -85,8 +87,8 @@
 
   // ══════════ side navigation: tape measure ══════════
   const SECS = $$('section[data-pil]');
-  const PILN = ['Dokuma', 'Desen AI', 'Renk & Baskı', '3D & Ürün'];
-  const PILC = ['#d9b26a', '#27bef1', '#ff7a59', '#c9a2ff'];
+  const PILN = ['Dokuma', 'Desen AI', '3D & Ürün', 'Renk & Baskı'];
+  const PILC = ['#d9b26a', '#27bef1', '#c9a2ff', '#ff7a59'];
   const CLOTH = [['#5a4a2e', '#2c3550'], ['#1f4a66', '#21304a'], ['#6b3326', '#3d2b28'], ['#4a3a6b', '#2b2a3d']];
   const tape = $('.tape'), tapeList = $('.tape-list'), tapePin = $('.tape-pin'), ticks = $('.tape-ticks');
   ticks.innerHTML = Array.from({ length: 16 }, (_, i) => `<span style="top:${(i / 15 * 100).toFixed(2)}%">${i * 10}</span>`).join('');
@@ -108,7 +110,7 @@
     if (act !== curSec) { curSec = act; $$('a[data-s]', tapeList).forEach(a => a.classList.toggle('on', a.dataset.s === act.id)); }
     const k = clamp((scrollY - tapeSpan[0]) / (tapeSpan[1] - tapeSpan[0]));
     tapePin.style.top = (k * 100).toFixed(3) + '%'; const pb = tapePin.querySelector('b'); if (pb.dataset.s !== act.id) { pb.dataset.s = act.id; pb.textContent = act.dataset.chip; }
-    tape.classList.toggle('show', scrollY > vh * .3 && $('#urunstudyo').getBoundingClientRect().bottom > vh * .4);
+    tape.classList.toggle('show', scrollY > vh * .3 && SECS[SECS.length - 1].getBoundingClientRect().bottom > vh * .4);
     if (window.VisioStitch) VisioStitch.opacity(act.classList.contains('pinsec') ? .22 : 1);
   }
 
@@ -301,7 +303,7 @@
   // ══════════ 3. REPEAT: one camera move from a tile to the bolt ══════════
   const rep = $('#raport'), r3cv = $('.r3-cv'), r3Steps = $$('.r3-steps li', rep), r3Cmp = $('.r3-cmp', rep);
   let r3 = null, r3split = .5, r3user = false, r3drag = false;
-  loadImg(P('rp_flow', 'ebru').src).then(img => {
+  VCNear(rep).then(() => loadImg(P('rp_flow', 'ebru').src)).then(img => {
     const c = document.createElement('canvas'); c.width = c.height = 1024; const g = c.getContext('2d');
     // the artwork before it was made seamless: a plain crop whose edges do not meet, with the uneven light of an unprocessed source
     g.drawImage(img, 170, 110, 700, 700, 0, 0, 1024, 1024);
@@ -360,7 +362,7 @@
   const v2cv = $('.v2-cv'), v2g = v2cv.getContext('2d'), v2im = v2g.createImageData(VS, VS), v2ch = $('.v2-ch'), v2book = $('.v2-book'), v2grid = $('.v2-grid'), v2name = $('.v2-name'), v2i = $('.v2-i');
   let v2sig = '', v2last = -1, v2jump = null;
   v2book.innerHTML = VPAL.map(([n], i) => `<button data-i="${i}"><span class="bk-p"></span><b>${n}</b></button>`).join('');
-  loadImg(P('ikat').src).then(img => {
+  VCNear($('#varyant')).then(() => loadImg(P('ikat').src)).then(img => {
     try { varM = ratioMap(img, 6, VS); } catch (e) { return; }
     VPAL[0][1] = varM.q.pal.map(c => c.slice());
     $$('button', v2book).forEach((b, i) => { b.querySelector('.bk-p').innerHTML = VPAL[i][1].map(c => `<i style="background:${toHex(c)}"></i>`).join(''); });
@@ -391,7 +393,7 @@
   // ══════════ 5. COLOUR SEPARATION: the print, exploded into its screens, seen from an angle ══════════
   const sep = $('#ayrim'), rig = $('.rp-rig'), leg = $('.rp-leg'), rpModes = $('.rp-modes');
   let layers = [], off = new Set(), hot = -1, rpMode = 0, rpModeAt = -1, rpLast = '';
-  loadImg(P('wax').src).then(img => {
+  VCNear(sep).then(() => loadImg(P('wax').src)).then(img => {
     const k = 7, q = VisioLoom.quantize(img, k, 400), n = q.size, order = q.cover.map((c, i) => i).sort((a, b) => q.cover[b] - q.cover[a]);
     const L = c => (.2126 * c[0] + .7152 * c[1] + .0722 * c[2]) / 255, darkest = q.pal.indexOf(q.pal.slice().sort((a, b) => L(a) - L(b))[0]);
     let motif = 0;
@@ -442,7 +444,7 @@
     const prevC = mk(), nextC = mk(), maskC = mk(), mg = maskC.getContext('2d');
     const im = g.createImageData(S, S);
     const paint = (pal, c) => { recolour(m, pal, im); c.getContext('2d').putImageData(im, 0, 0); };
-    loadImg(P('kk_pat', 'kimono').src).then(img => {
+    VCNear($('.kk-bench')).then(() => loadImg(P('kk_pat', 'kimono').src)).then(img => {
       const t = document.createElement('canvas'); t.width = t.height = S; const tg = t.getContext('2d'); tg.imageSmoothingQuality = 'high';
       for (let y = 0; y < 2; y++) for (let x = 0; x < 2; x++) tg.drawImage(img, x * S / 2, y * S / 2, S / 2, S / 2);
       m = ratioMap(t, K, S); base = m.q.pal.map(c => c.slice()); cur = base.map(c => c.slice());
@@ -565,7 +567,7 @@
   uSteps.innerHTML = STG.slice(1).map(([n, d, k], i) => `<li><b class="mono">${String(i + 1).padStart(2, '0')}</b><span><strong>${n}</strong><small>${d}</small></span><em class="mono">${k}</em><i></i></li>`).join('');
   const uLi = $$('li', uSteps);
   let UP = null, uMouse = null, uProofDone = false;
-  loadImg(P('up_pat', 'peacock').src).then(async img => {
+  VCNear(uSteps).then(() => loadImg(P('up_pat', 'peacock').src)).then(async img => {
     const mk = (n) => { const c = document.createElement('canvas'); c.width = c.height = n; return c; };
     const a0 = mk(150), ag = a0.getContext('2d'); ag.drawImage(img, 0, 0, 150, 150);
     ag.globalCompositeOperation = 'multiply'; ag.fillStyle = 'rgb(236,214,170)'; ag.fillRect(0, 0, 150, 150); ag.globalCompositeOperation = 'source-over';
@@ -609,7 +611,7 @@
   }
 
   // ══════════ 8. RACK ══════════
-  try { VisioRack.create($('.rack-stage')); } catch (e) { console.warn('rack', e); }
+  VCNear($('.rack-stage')).then(() => { try { VisioRack.create($('.rack-stage')); } catch (e) { console.warn('rack', e); } });
 
   // ══════════ 2b. SIMILAR & MULTI-REFERENCE: upload → scan → generate, told twice ══════════
   const mref = $('#benzer'), bzA = $('.bz-a', mref), bzB = $('.bz-b', mref), bzSteps = $$('.bz-steps li', mref);
@@ -633,13 +635,17 @@
   // ══════════ 4b. VARIANT EDITOR + LIVE 3D ══════════
   let ed = null;
   const live3d = $('#canli');
-  new IntersectionObserver(es => { if (es[0].isIntersecting && !ed && window.VisioEditor3D) { try { ed = VisioEditor3D.create($('.ed'), { pats: ['ed_cute1', 'ed_cute2', 'ed_cute3'].map(k => P(k)), kartela: KARTELA, recolour, ratioMap, toHex, kartelaName }); } catch (e) { console.warn('editor', e); } } }, { rootMargin: '120% 0px' }).observe(live3d);
+  // the 3D engine (three.js + the shirt model) is fetched only when this section comes near
+  const loadJS = src => new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = src; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); });
+  const ed3dReady = VCNear(live3d, 2.5).then(async () => { for (const f of ['vendor/three.min.js', 'vendor/GLTFLoader.js', 'vendor/meshopt_decoder.js', 'editor3d.js']) await loadJS('assets/' + f + '?v=' + (window.VC_V || '')); });
+  ed3dReady.then(() => new IntersectionObserver(es => { if (es[0].isIntersecting && !ed && window.VisioEditor3D) { try { ed = VisioEditor3D.create($('.ed'), { pats: ['ed_cute1', 'ed_cute2', 'ed_cute3'].map(k => P(k)), kartela: KARTELA, recolour, ratioMap, toHex, kartelaName }); } catch (e) { console.warn('editor', e); } } }, { rootMargin: '120% 0px' }).observe(live3d));
 
   // ══════════ 8b. FABRIC STUDIO ══════════
   let fab = null;
   const fabS = $('#kumas');
   // the real fabric engine, embedded; it is loaded only when the section comes near
   { const fr = $('.fb-frame'); if (fr) new IntersectionObserver((es, o) => { if (es[0].isIntersecting) { fr.src = fr.dataset.src; o.disconnect(); } }, { rootMargin: '80% 0px' }).observe(fr); }
+  { const fr = $('.fb-frame'); if (fr) new IntersectionObserver(es => { try { if (fr.contentWindow) fr.contentWindow.__vcPause = !es[0].isIntersecting; } catch (e) {} }, { rootMargin: '10% 0px' }).observe(fr); fr && fr.addEventListener('load', () => { try { fr.contentWindow.__vcPause = !onScreen(fr); } catch (e) {} }); }
 
   // ══════════ 9. LOOKBOOK ══════════
   const look = $('#manken'), lkTrack = $('.lk-track'), lkF = $('.lk-f');
@@ -648,9 +654,10 @@
     ['m_paisley_gomlek', 'e', 'Uzun kollu klasik gömlek', 'paisley'], ['m_liberty_maxi', 'k', 'Kat kat maxi elbise', 'liberty'], ['m_kimono_ceket', 'e', 'Oversize kimono ceket', 'kimono'],
     ['m_leopard_slip', 'k', 'İpek slip elbise', 'leopard'], ['m_ebru_trenc', 'k', 'Kemerli trençkot', 'ebru'], ['m_bauhaus_tisort', 'e', 'Oversize tişört', 'bauhaus']
   ];
-  lkTrack.innerHTML = `<article class="lk-intro"><p class="mono">Nasıl üretildi</p><div class="lk-flow"><span><img src="${P('peacock').src}" alt=""><b>Kaynak desen</b></span><i>+</i><span class="lk-mq"><svg viewBox="0 0 40 80"><circle cx="20" cy="9" r="7"/><path d="M11 20h18l4 26-6 2-1 30h-12l-1-30-6-2z"/></svg><b>Hedef manken</b></span><i>→</i><span><img src="visuals/manken/f_ottoman_elbise.webp" alt=""><b>Giydirilmiş ürün</b></span></div><p>AI Asistan Stüdyosu'nda “Desen Üret → Mankene Giydir” akışı: deseni seçin, mankeni ve kıyafeti tarif edin; desen gerçek ölçeğiyle kumaşa oturur.</p></article>` +
-    LOOK.map(([f, g, n, pk], i) => `<figure class="lk-card" data-g="${g}" style="--i:${i}"><div class="lk-img"><img src="visuals/manken/${f.replace('m_', 'f_')}.webp" alt="${g === 'k' ? 'Kadın' : 'Erkek'} manken: ${n}, ${P(pk).t} deseni" loading="lazy" decoding="async"><span class="lk-sw" style="background-image:url(${P(pk).src})"></span></div><figcaption><span class="mono">${g === 'k' ? 'Kadın' : 'Erkek'} · ${String(i + 1).padStart(2, '0')}</span><b>${n}</b><small>${P(pk).t} · ${P(pk).style}</small></figcaption></figure>`).join('');
+  lkTrack.innerHTML = `<article class="lk-intro"><p class="mono">Nasıl üretildi</p><div class="lk-flow"><span><img src="${P('peacock').src}" alt="" loading="lazy"><b>Kaynak desen</b></span><i>+</i><span class="lk-mq"><svg viewBox="0 0 40 80"><circle cx="20" cy="9" r="7"/><path d="M11 20h18l4 26-6 2-1 30h-12l-1-30-6-2z"/></svg><b>Hedef manken</b></span><i>→</i><span><img src="visuals/manken/f_ottoman_elbise.webp" alt=""><b>Giydirilmiş ürün</b></span></div><p>AI Asistan Stüdyosu'nda “Desen Üret → Mankene Giydir” akışı: deseni seçin, mankeni ve kıyafeti tarif edin; desen gerçek ölçeğiyle kumaşa oturur.</p></article>` +
+    LOOK.map(([f, g, n, pk], i) => `<figure class="lk-card" data-g="${g}" style="--i:${i}"><div class="lk-img"><img src="visuals/manken/${f.replace('m_', 'f_')}.webp" alt="${g === 'k' ? 'Kadın' : 'Erkek'} manken: ${n}, ${P(pk).t} deseni" loading="lazy" decoding="async"><span class="lk-sw" data-bg="${P(pk).src}"></span></div><figcaption><span class="mono">${g === 'k' ? 'Kadın' : 'Erkek'} · ${String(i + 1).padStart(2, '0')}</span><b>${n}</b><small>${P(pk).t} · ${P(pk).style}</small></figcaption></figure>`).join('');
   $('.lk-all').textContent = String(LOOK.length).padStart(2, '0');
+  VCNear(look).then(() => $$('.lk-sw[data-bg]', lkTrack).forEach(el => { el.style.backgroundImage = `url(${el.dataset.bg})`; }));
   let lkMax = 0;
   const lkLayout = () => { lkMax = Math.max(0, lkTrack.scrollWidth - vw + 80); };
   lkF.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; $$('button', lkF).forEach(x => x.classList.toggle('on', x === b)); $$('.lk-card', lkTrack).forEach(c => c.classList.toggle('hide', b.dataset.f !== 'all' && c.dataset.g !== b.dataset.f)); setTimeout(lkLayout, 650); });
@@ -665,7 +672,7 @@
 
   // ══════════ 10. AI PRODUCT STUDIO: the background dissolves under a scan line ══════════
   const ps = $('#urunstudyo'), psFrame = $('.ps-frame'), psBg = $('.ps-bg'), psOrig = $('.ps-orig'), psCut = $('.ps-cut'), psSizes = $('.ps-sizes'), psScenes = $('.ps-scenes'), psSize = $('.ps-size'), psSteps = $$('.ps-steps li', ps), psFx = $('.ps-fx'), pfx = psFx.getContext('2d');
-  psOrig.src = 'visuals/manken/f_toile_elbise.webp'; psCut.src = 'visuals/manken/cut_toile_elbise_f.webp';
+  VCNear(ps).then(() => { psOrig.src = 'visuals/manken/f_toile_elbise.webp'; psCut.src = 'visuals/manken/cut_toile_elbise_f.webp'; });
   const SIZES = [['1:1', 'IG Kare', 1080, 1080], ['4:5', 'IG Dikey', 1080, 1350], ['9:16', 'Reels', 1080, 1920], ['16:9', 'Banner', 1920, 1080], ['2:3', 'Moda', 1200, 1800], ['4:3', 'Katalog', 1600, 1200]];
   const SCENES = [['Krem stüdyo', 'radial-gradient(70% 60% at 50% 40%, #f4ede2, #d8cbb6)'], ['Gece mavisi', 'radial-gradient(70% 60% at 50% 35%, #2d3f6e, #0f1730)'], ['Terrakota', 'linear-gradient(160deg, #d9825b, #8e3f24)'], ['Desen fon', `url(${P('ps_bg', 'ottoman').src}) center / 40% `]];
   psSizes.innerHTML = SIZES.map(([r, n, w, h], i) => `<button data-i="${i}"><i style="aspect-ratio:${w}/${h}"></i><b>${r}</b><small>${n}</small></button>`).join('');
@@ -676,7 +683,7 @@
   psScenes.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; psMan = { ...(psMan || {}), scene: +b.dataset.i }; psManAt = prog(ps); });
   const ba = $('.ps-ba'); ba.addEventListener('pointerdown', () => { baHold = true; }); addEventListener('pointerup', () => { baHold = false; });
   // particles: every background pixel (where the cut-out is empty) becomes a grain that the scan line sets free
-  Promise.all([loadImg(psOrig.src), loadImg(psCut.src)]).then(([o, c]) => {
+  VCNear(ps).then(() => Promise.all([loadImg(psOrig.src), loadImg(psCut.src)])).then(([o, c]) => {
     const W = 420, H = Math.round(W * o.naturalHeight / o.naturalWidth), t = document.createElement('canvas'); t.width = W; t.height = H; const g = t.getContext('2d', { willReadFrequently: true });
     g.drawImage(o, 0, 0, W, H); const od = g.getImageData(0, 0, W, H).data; g.clearRect(0, 0, W, H); g.drawImage(c, 0, 0, W, H); const cd = g.getImageData(0, 0, W, H).data;
     const pts = []; const st = 4;
@@ -763,7 +770,7 @@
   const CAT = { t: 'Tasarım', r: 'Renk & Baskı', 3: 'Kumaş & 3D', a: 'Yapay Zeka', p: 'Platform' };
   const modG = $('.mod-g');
   if (modG) {
-    modG.innerHTML = MODS.map(([c, n, d, h, pk], i) => `<a class="mod reveal" data-c="${c}" href="${h}" style="--i:${i};--pat:url(${new URL(P(pk).src, location.href).href})"><span class="mod-ic"><svg viewBox="0 0 24 24">${ICON[c]}</svg></span><b>${n}</b><span class="mod-d">${d}</span><span class="mod-t mono">${CAT[c]}</span></a>`).join('');
+    modG.innerHTML = MODS.map(([c, n, d, h, pk], i) => `<a class="mod reveal" data-c="${c}" href="${h}" style="--i:${i}"><span class="mod-ic"><svg viewBox="0 0 24 24">${ICON[c]}</svg></span><b>${n}</b><span class="mod-d">${d}</span><span class="mod-t mono">${CAT[c]}</span></a>`).join('');
     $$('.mod').forEach(el => io.observe(el));
     $('.mod-f').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; $$('.mod-f button').forEach(x => x.classList.toggle('on', x === b)); const f = b.dataset.f, M = $$('.mod');
       // matching studios move to the front (FLIP: measure, reorder, animate from the old place), the rest dim behind them
@@ -779,9 +786,6 @@
   const cl = PATS.slice(); cwall.innerHTML = [0, 1, 2, 3].map(c => `<div class="col">${[0, 1, 2].map(r => { const p = cl[(c * 3 + r) % cl.length]; return `<img src="${p.src}" alt="" loading="lazy">`; }).join('')}</div>`).join('');
   const cols = $$('.close-wall .col');
 
-  // decode every pattern once while the browser is idle, so no section stalls on first sight
-  addEventListener('load', () => { const ric = window.requestIdleCallback || (f => setTimeout(f, 400)); let k = 0; const w = document.createElement('canvas').getContext('2d');
-    const go = () => { const p = PATS[k++]; if (!p) return; loadImg(p.src).then(i => { try { w.drawImage(i, 0, 0, 1, 1); } catch (e) {} ric(go); }).catch(() => ric(go)); }; ric(go); });
 
   // ══════════ camera moves between scenes: each set swings in from one side and out the other ══════════
   // ══ between sections: a soft dissolve — the leaving scene sinks back and dims, the next one rises out of the dark ══
@@ -821,10 +825,14 @@
   // the cloth inside the scissors' cut is the pattern of the section it runs through, so no pattern shows up twice
   const SECPAT = { hikaye: 'st_damask', desen: 'g_iznik', benzer: 'bz_src', cikar: 'ottoman', raport: 'rp_flow', varyant: 'ikat', canli: 'ed_cute1', asistan: 'as_ditsy', ayrim: 'wax', mutfak: 'kk_pat', kartela: 'kc_pat', netlik: 'up_pat', jakar: 'jq_pat', aski: 'shibori', kumas: 'fb_1', manken: 'peacock', urunstudyo: 'toile' };
   const CUTI = {}; const cutImg = k => CUTI[k] || (CUTI[k] = Object.assign(new Image(), { src: P(k).src }));
-  const SECP = () => { let last = 'st_damask'; return SECS.map(s => { if (SECPAT[s.id]) last = SECPAT[s.id]; return [s.offsetTop, cutImg(last)]; }); }; let secP = SECP(); addEventListener('load', () => { secP = SECP(); }); addEventListener('resize', () => { secP = SECP(); });
-  if (window.VisioStitch) try { VisioStitch.init($('.stitchbg'), { start: $('#desen'), colorAt: y => { let c = PILC[1]; for (const [t, col] of secY) if (y >= t) c = col; return c; }, patAt: y => { let c = cutImg('st_damask'); for (const [t, im] of secP) if (y >= t) c = im; return c; } }); } catch (e) { console.warn('stitch', e); }
+  const SECP = () => { let last = 'st_damask'; return SECS.map(s => { if (SECPAT[s.id]) last = SECPAT[s.id]; return [s.offsetTop, last]; }); }; let secP = SECP(); addEventListener('load', () => { secP = SECP(); }); addEventListener('resize', () => { secP = SECP(); });
+  if (window.VisioStitch) try { VisioStitch.init($('.stitchbg'), { start: $('#desen'), colorAt: y => { let c = PILC[1]; for (const [t, col] of secY) if (y >= t) c = col; return c; }, patAt: y => { let c = 'st_damask'; for (const [t, k] of secP) if (y >= t) c = k; return cutImg(c); } }); } catch (e) { console.warn('stitch', e); }
   let lastY = scrollY;
+  // frame watchdog: if the page keeps running below ~30 fps for 3 s while visible, switch to light mode for this visit
+  let wdPrev = 0, wdEma = 16, wdSlow = 0;
+  const watchdog = now => { const dt = now - wdPrev; wdPrev = now; if (document.hidden || dt > 250 || window.VC_LITE) return; wdEma += (dt - wdEma) * .05; if (wdEma > 33) { if (!wdSlow) wdSlow = now; else if (now - wdSlow > 3000) { window.VC_LITE = true; console.info('Visiocolor: hafif mod'); } } else wdSlow = 0; };
   function frame(now) {
+    watchdog(now);
     if (lenis) lenis.raf(now);
     const y = scrollY, H = document.documentElement.scrollHeight - vh;
     lastY = y;

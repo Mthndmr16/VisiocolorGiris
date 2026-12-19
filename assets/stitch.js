@@ -11,10 +11,10 @@
   const FINE = matchMedia('(pointer: fine)').matches;
   const MAXW = 4.2, PATS = .3; let snip = 0, lastHead = 0, burst = 0, angS = 0, thS = .12; const BITS = []; const pcache = new Map(); const patOf = img => { if (!img.complete || !img.naturalWidth) return null; let p = pcache.get(img); if (!p) { p = g.createPattern(img, 'repeat'); pcache.set(img, p); } return p; };
   let cv, g, W = 0, H = 0, dpr = 1, opts, PTS = null, CUM = null, y0 = 0, step = 6, head = 0, opac = 1, opacT = 1;
-  const ptr = { x: -1e4, y: -1e4, on: false };
+  const ptr = { x: -1e4, y: -1e4, on: false }; let lastSig = '', still = 0, dirty = true;
   function build() {
-    dpr = window.VC_MOB ? 1 : Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight;
-    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    dpr = window.VC_MOB || window.VC_LITE ? 1 : Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight;
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); dirty = true; g.setTransform(dpr, 0, 0, dpr, 0, 0);
     const r = opts.start.getBoundingClientRect(); y0 = r.top + scrollY;
     const end = document.documentElement.scrollHeight;
     const n = Math.ceil((end - y0) / step) + 1; PTS = new Float32Array(n * 2); CUM = new Float32Array(n);
@@ -32,6 +32,11 @@
     opac += (opacT - opac) * .08; cv.style.opacity = opac.toFixed(3);
     if (opac < .01 || !PTS) return;
     const sy = scrollY;
+    // nothing moving (page still, pointer still, every smoothing settled, no fibres in the air): keep the last picture
+    const sig = sy + '|' + ptr.x + '|' + ptr.y + '|' + Math.round(opac * 100);
+    const busy = BITS.length || Math.abs(head - lastHead) > .05 || Math.abs(thS - (.12 + .3 * (.5 - .5 * Math.cos(snip)))) > .002 || Math.abs(opacT - opac) > .005;
+    if (sig === lastSig && !busy && !dirty) { if (++still > 90) return; } else { still = 0; lastSig = sig; }
+    dirty = false;
     g.clearRect(0, 0, W, H);
     // cutting-mat dots, pulled toward the pointer
     const G = 34, ox = 0, oy = -(sy % G);

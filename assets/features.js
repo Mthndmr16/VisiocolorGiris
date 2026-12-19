@@ -46,7 +46,7 @@
       ['Bir de daha pastel bir renk yolu dene.', 'Pastel renk yolu kuruldu; varyant olarak kaydedildi.'],
       ['Raportu göster, üçe üç.', 'Rapor 3 × 3 döşendi: ek yeri yok.']
     ];
-    loadImg('patterns/gen/as_ditsy.webp').then(img => {
+    VCNear(sec).then(() => loadImg('patterns/gen/as_ditsy.webp')).then(img => {
       m = ratioMap(img, 6, S); const base = m.q.pal.map(c => c.slice()), cover = m.q.cover, ground = cover.indexOf(Math.max(...cover));
       const p1 = base.map((c, i) => i === ground ? hex2('#1E2A4A') : c.slice());
       const warm = ['#EBC9C3', '#C08C8E', '#D4AF6A', '#E8D3A2', '#B78A4A'].map(hex2); let w = 0;
@@ -121,7 +121,7 @@
     const photo = $('.cx-photo', sec), patchCv = $('.cx-patch canvas', sec), pg = patchCv.getContext('2d'), tileCv = $('.cx-tile canvas', sec), tg = tileCv.getContext('2d'), fly = $('.cx-fly', sec), box = $('.cx-box', sec), steps = $$('.cx-steps li', sec);
     let ph = null, pat = null; const BX = .435, BY = .42, BS = .13;   // the sample box on the dress (fractions of the photo)
     let tpat = null;
-    Promise.all([loadImg('visuals/manken/f_ottoman_elbise.webp'), loadImg('patterns/gen/ottoman.webp')]).then(([a, b]) => { ph = a; pat = b; }).catch(() => {});
+    VCNear(sec).then(() => Promise.all([loadImg('visuals/manken/f_ottoman_elbise.webp'), loadImg('patterns/gen/ottoman.webp')])).then(([a, b]) => { ph = a; pat = b; }).catch(() => {});
     let last = '';
     const ss5 = x => x * x * x * (x * (x * 6 - 15) + 10);
     // the folds of the photographed cloth as a mesh displacement; a = 1 folded, 0 flat
@@ -221,11 +221,11 @@
   const KC = (() => {
     const sec = $('#kartela'); if (!sec) return null;
     const card = $('.kc-card', sec), deck = $('.kc-deck', sec), phone = $('.kc-phone', sec), steps = $$('.kc-steps li', sec);
-    $('.kc-sw', sec).style.backgroundImage = 'url(patterns/gen/kc_pat.webp)';
     $('.kc-chips', sec).innerHTML = ['#6E9483', '#A8C0AB', '#E8907A', '#F1C2B3', '#8C7A63', '#F6F0E2'].map(h => `<i style="background:${h}" title="${h}"></i>`).join('');
     // the deck is the same design in its other colourways — a kartela is one pattern in many colours
     const DK = ['hue-rotate(150deg) saturate(1.2)', 'hue-rotate(-40deg) saturate(1.1)', 'hue-rotate(200deg) brightness(.85)', 'hue-rotate(80deg)', 'grayscale(1) sepia(.5) brightness(.9)', 'hue-rotate(260deg) saturate(1.3)'];
-    deck.innerHTML = DK.map((f, i) => `<div class="kc-dc" style="--i:${i}"><i class="kc-dci" style="background-image:url(patterns/gen/kc_pat.webp);filter:${f}"></i><span class="mono">VC-2027-0${410 + i * 3}</span></div>`).join('');
+    deck.innerHTML = DK.map((f, i) => `<div class="kc-dc" style="--i:${i}"><i class="kc-dci" style="filter:${f}"></i><span class="mono">VC-2027-0${410 + i * 3}</span></div>`).join('');
+    VCNear(sec).then(() => { $('.kc-sw', sec).style.backgroundImage = 'url(patterns/gen/kc_pat.webp)'; $$('.kc-dci', deck).forEach(el => { el.style.backgroundImage = 'url(patterns/gen/kc_pat.webp)'; }); });
     // QR codes (real, scannable)
     if (window.qrcode) { const q = qrcode(0, 'M'); q.addData('https://visiocolor.com/k/VC-2027-0427'); q.make(); const n = q.getModuleCount();
       [['.kc-qr', '#0b0b0e', '#f4f0e8'], ['.kc-qr-s', '#1b1915', '#f4f0e8']].forEach(([s, fg, bg]) => { const c = $(s, sec), g = c.getContext('2d'), W = c.width, m = W / (n + 4); g.fillStyle = bg; g.fillRect(0, 0, W, W); g.fillStyle = fg; for (let r = 0; r < n; r++) for (let cc = 0; cc < n; cc++) if (q.isDark(r, cc)) g.fillRect(Math.floor((cc + 2) * m), Math.floor((r + 2) * m), Math.ceil(m), Math.ceil(m)); }); }
@@ -246,7 +246,7 @@
     const sec = $('#jakar'); if (!sec || !window.VisioJacquard) return null;
     const cv = $('.jq-cv', sec), badge = $('.jq-badge', sec), steps = $$('.jq-steps li', sec);
     const N = 120; let J = null, riskN = 0, maxF = 0; const ss5 = x => x * x * x * (x * (x * 6 - 15) + 10);
-    loadImg('patterns/gen/jq_pat.webp').then(img => {
+    VCNear(sec).then(() => loadImg('patterns/gen/jq_pat.webp')).then(img => {
       const c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0, N, N);
       const d = g.getImageData(0, 0, N, N).data, M = new Uint8Array(N * N), LIFT = new Uint8Array(N * N), RISK = new Uint8Array(N * N), TIE = new Uint8Array(N * N);
       for (let k = 0; k < N * N; k++) M[k] = (.3 * d[k * 4] + .59 * d[k * 4 + 1] + .11 * d[k * 4 + 2]) > 92 ? 1 : 0;

@@ -186,7 +186,7 @@ void main(){
       },
       setPalette(rgb) { rgb.forEach((c, i) => { for (let k = 0; k < 3; k++) pal[i * 3 + k] = (c[k] / 255) ** 2; }); },
       draw(s) {
-        const dpr = Math.min(devicePixelRatio || 1, s.maxDpr || 1.75), w = Math.round(canvas.clientWidth * dpr), h = Math.round(canvas.clientHeight * dpr);
+        const dpr = Math.min(devicePixelRatio || 1, s.maxDpr || (window.VC_LITE ? 1.25 : 1.75)), w = Math.round(canvas.clientWidth * dpr), h = Math.round(canvas.clientHeight * dpr);
         if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
         gl.viewport(0, 0, w, h); gl.useProgram(pr);
         gl.uniform2f(U.uRes, w, h); gl.uniform2f(U.uC, s.cx, s.cy); gl.uniform1f(U.uDpr, dpr); gl.uniform1f(U.uT, s.t);

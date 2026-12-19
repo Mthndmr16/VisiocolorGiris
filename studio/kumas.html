@@ -791,6 +791,7 @@ self.onmessage = e => {
   // adaptive quality: while the view moves, resolution drops only if frames get slow; at rest it is always full
   let q = 1, busyUntil = 0; const poke = () => { busyUntil = performance.now() + 220; };
   function frame() {
+    if (window.__vcPause) { requestAnimationFrame(frame); return; }   // the landing page pauses us while scrolled away
     if (gl) {
       const now = performance.now(), dtMs = now - lastT, el = Math.min(.08, dtMs / 1000); lastT = now;
       const busy = !!sd || ld || spinning || (clothActive && mode === 1) || now < busyUntil;

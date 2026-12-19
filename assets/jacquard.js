@@ -110,7 +110,7 @@ void main(){
     gl.uniform1i(U.uTex, 0); gl.uniform1f(U.uN, N);
     return {
       draw(s) {
-        const dpr = Math.min(devicePixelRatio || 1, window.VC_MOB ? 1.25 : 1.6), w = Math.round(canvas.clientWidth * dpr), h = Math.round(canvas.clientHeight * dpr);
+        const dpr = Math.min(devicePixelRatio || 1, window.VC_LITE ? 1 : window.VC_MOB ? 1.25 : 1.6), w = Math.round(canvas.clientWidth * dpr), h = Math.round(canvas.clientHeight * dpr);
         if (!w || !h) return;
         if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
         gl.viewport(0, 0, w, h);
