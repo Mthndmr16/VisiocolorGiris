@@ -777,68 +777,31 @@
 
   // ══════════ camera moves between scenes: each set swings in from one side and out the other ══════════
   // ══ between sections: a soft dissolve — the leaving scene sinks back and dims, the next one rises out of the dark ══
-  // ══ between sections: one camera in one 3D world. While the next section comes up, the vertical scroll is
-  //    held still and spent on a camera move instead — an orbit, a cube turn, a crane, a dolly through —
-  //    each boundary with its own move and its own numbers, all smootherstep curves of the scroll ══
+  // ══ between sections: a camera move through depth — the leaving set tips back and sinks into the dark,
+  //    the next one swings up out of the depth on an alternating diagonal; every value is a smootherstep of the scroll ══
+  const SCN = SECS.filter(x => x.id !== 'hikaye').map((x, i) => ({ s: x, el: x.classList.contains('pinsec') ? x.querySelector('.pin') : x, dir: i % 2 ? 1 : -1 }));
   const ss5 = x => x * x * x * (x * (x * 6 - 15) + 10);
-  const SEQ = $$('#main > section').map(x => ({ s: x, el: x.classList.contains('pinsec') ? x.querySelector('.pin') : x.id === 'hikaye' ? x.querySelector('.story-pin') : x, pin: x.classList.contains('pinsec') || x.id === 'hikaye' }));
-  const rnd = k => { const x = Math.sin(k * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
-  const MOVES = ['orbit', 'cube', 'truck', 'dolly', 'crane', 'swing', 'spiral', 'orbitX', 'roll'];
-  const BND = SEQ.slice(0, -1).map((a, i) => ({ a, b: SEQ[i + 1], kind: MOVES[i % MOVES.length], dir: (i * 7 + 3) % 4 < 2 ? 1 : -1, r1: rnd(i + 1), r2: rnd(i + 7.3) }));
-  const world = document.createElement('div'); world.className = 'world'; world.setAttribute('aria-hidden', 'true'); world.innerHTML = '<div class="w-floor"></div><div class="w-ceil"></div><div class="w-glow"></div>'; document.body.prepend(world);
-  const wFloor = world.children[0], wCeil = world.children[1];
-  // one move: returns [transform A, opacity A, transform B, opacity B] for the eased progress e
-  function move(m, e, W, H, M) {
-    const s = m.dir, P = 'perspective(1800px) ', pull = Math.sin(Math.PI * e), D = M ? .6 : 1;
-    const zp = `translateZ(${(-pull * (260 + 260 * m.r2) * D).toFixed(1)}px) `;
-    switch (m.kind) {
-      case 'orbit': { const a = (70 + 20 * m.r1) * (M ? .8 : 1), R = W * (.5 + .25 * m.r2);
-        return [P + zp + `translateZ(${-R}px) rotateY(${(s * a * e).toFixed(2)}deg) translateZ(${R}px)`, 1 - .4 * e, P + zp + `translateZ(${-R}px) rotateY(${(-s * a * (1 - e)).toFixed(2)}deg) translateZ(${R}px)`, .6 + .4 * e]; }
-      case 'orbitX': { const a = 60 + 25 * m.r1, R = W * .6;
-        return [P + zp + `translateZ(${-R}px) rotate3d(.35,${s},0,${(a * e).toFixed(2)}deg) translateZ(${R}px)`, 1 - .45 * e, P + zp + `translateZ(${-R}px) rotate3d(.35,${s},0,${(-a * (1 - e)).toFixed(2)}deg) translateZ(${R}px)`, .55 + .45 * e]; }
-      case 'cube': { const R = H / 2;
-        return [P + zp + `translateZ(${-R}px) rotateX(${(s * 90 * e).toFixed(2)}deg) translateZ(${R}px)`, 1 - .5 * e, P + zp + `translateZ(${-R}px) rotateX(${(-s * 90 * (1 - e)).toFixed(2)}deg) translateZ(${R}px)`, .5 + .5 * e]; }
-      case 'truck': { const dx = W * (1.05 + .2 * m.r1), ry = (22 + 14 * m.r2) * D;
-        return [P + `translate3d(${(-s * dx * e).toFixed(1)}px,0,${(-pull * 520 * D).toFixed(1)}px) rotateY(${(s * ry * e).toFixed(2)}deg)`, 1 - .3 * e, P + `translate3d(${(s * dx * (1 - e)).toFixed(1)}px,0,${(-pull * 520 * D).toFixed(1)}px) rotateY(${(-s * ry * (1 - e)).toFixed(2)}deg)`, .7 + .3 * e]; }
-      case 'dolly': { const rz = (10 + 14 * m.r1) * s;
-        return [P + `translateZ(${(e * 1100).toFixed(1)}px) rotateZ(${(-rz * e * .4).toFixed(2)}deg)`, 1 - ss5(Math.min(1, e * 1.25)), P + `translateZ(${(-(1 - e) * 1600 * D).toFixed(1)}px) rotateZ(${(rz * (1 - e)).toFixed(2)}deg)`, Math.min(1, e * 1.6)]; }
-      case 'crane': { const rx = 28 + 18 * m.r2;
-        return [P + `translate3d(0,${(s * H * 1.02 * e).toFixed(1)}px,${(-pull * 480 * D).toFixed(1)}px) rotateX(${(-s * rx * e).toFixed(2)}deg)`, 1 - .3 * e, P + `translate3d(0,${(-s * H * 1.02 * (1 - e)).toFixed(1)}px,${(-pull * 480 * D).toFixed(1)}px) rotateX(${(s * rx * (1 - e)).toFixed(2)}deg)`, .7 + .3 * e]; }
-      case 'swing': { const a = (95 + 15 * m.r1) * (M ? .7 : 1);
-        return [P + `translateX(${(-s * W * .5).toFixed(1)}px) rotateY(${(s * a * e).toFixed(2)}deg) translateX(${(s * W * .5).toFixed(1)}px)`, 1 - .55 * e, P + `translateZ(${(-(1 - e) * 900 * D).toFixed(1)}px) translateX(${(-s * (1 - e) * W * .25).toFixed(1)}px) rotateY(${(-s * (1 - e) * 25 * D).toFixed(2)}deg)`, Math.min(1, .2 + e)]; }
-      case 'spiral': { const rz = (30 + 25 * m.r1) * s;
-        return [P + `translateZ(${(-e * 1500 * D).toFixed(1)}px) rotateZ(${(rz * e).toFixed(2)}deg) rotateX(${(e * 18).toFixed(2)}deg)`, 1 - .85 * e, P + `translateZ(${((1 - e) * 700 * D).toFixed(1)}px) rotateZ(${(-rz * .6 * (1 - e)).toFixed(2)}deg)`, Math.min(1, e * 1.4)]; }
-      case 'roll': { const R = W * .45;
-        return [P + zp + `translateZ(${-R}px) rotateY(${(s * 75 * e).toFixed(2)}deg) rotateZ(${(-s * 8 * e).toFixed(2)}deg) translateZ(${R}px)`, 1 - .5 * e, P + zp + `translateY(${(-(1 - e) * H * .35).toFixed(1)}px) translateZ(${-R}px) rotateY(${(-s * 75 * (1 - e)).toFixed(2)}deg) rotateZ(${(s * 8 * (1 - e)).toFixed(2)}deg) translateZ(${R}px)`, .5 + .5 * e]; }
-    }
-    return ['', 1, '', 1];
-  }
-  const setT = (o, tr, op, org) => { const key = tr + '|' + op.toFixed(3) + org; if (o.key === key) return; o.key = key; o.el.style.transformOrigin = org; o.el.style.transform = tr; o.el.style.opacity = op < .999 ? op.toFixed(3) : ''; };
-  const clearT = o => { if (!o.key) return; o.key = ''; o.el.style.transform = ''; o.el.style.opacity = ''; };
   function scenes() {
     if (RM) return;
-    const M = window.VC_MOB, W = innerWidth, used = new Set();
-    let camX = 0, camY = 0, act = 0;
-    for (const m of BND) {
-      const ra = m.a.s.getBoundingClientRect(), rb = m.b.s.getBoundingClientRect();
-      const ok = ra.height > vh * .95 && rb.height > vh * .95;
-      const t = ok ? clamp(1 - rb.top / vh) : (rb.top < 0 ? 1 : 0);
-      const e = ss5(t), sgn = m.dir;
-      // the world's floor drifts with the camera, so the moves read as one path through one space
-      const yawish = m.kind === 'cube' || m.kind === 'crane' ? 0 : 1;
-      camX += sgn * e * (yawish ? 1 : .2); camY += (1 - yawish) * sgn * e;
-      if (!ok || t <= 0 || t >= 1) continue;
-      act = Math.max(act, Math.sin(Math.PI * t));
-      const [ta, oa, tb, ob] = move(m, e, W, vh, M);
-      const aTop = m.a.pin ? Math.min(0, ra.bottom - vh) : ra.top, aComp = Math.max(0, vh - ra.bottom), aVis = aTop + aComp;
-      const bTop = rb.top, bComp = -bTop;
-      setT(m.a, `translateY(${aComp.toFixed(1)}px) ` + ta, oa, `50% ${(vh * .5 - aVis).toFixed(0)}px`);
-      setT(m.b, `translateY(${bComp.toFixed(1)}px) ` + tb, ob, `50% ${(vh * .5).toFixed(0)}px`);
-      used.add(m.a); used.add(m.b);
+    const M = window.VC_MOB, D = M ? .55 : 1;
+    for (const o of SCN) {
+      const r = o.s.getBoundingClientRect();
+      if (r.bottom < -40 || r.top > vh + 40) { if (o.key) { o.key = ''; o.el.style.transform = ''; o.el.style.opacity = ''; } continue; }
+      const k = clamp(1 - (vh - r.top) / (vh * .92)), x = clamp((vh * .82 - r.bottom) / (vh * .82));
+      let tr = '', op = 1;
+      if (k > .001) {
+        const e = ss5(k);
+        tr = `perspective(1500px) translate3d(${(o.dir * e * (M ? 0 : 6)).toFixed(2)}vw,${(e * 16).toFixed(2)}vh,${(-e * 460 * D).toFixed(1)}px) rotateX(${(-e * 20 * D).toFixed(2)}deg) rotateY(${(o.dir * e * (M ? 0 : 18)).toFixed(2)}deg) rotateZ(${(o.dir * e * 3 * D).toFixed(2)}deg)`;
+        op = 1 - e * .65;
+      } else if (x > .001) {
+        const e = ss5(x);
+        tr = `perspective(1500px) translate3d(${(-o.dir * e * (M ? 0 : 4)).toFixed(2)}vw,${(-e * 10).toFixed(2)}vh,${(-e * 560 * D).toFixed(1)}px) rotateX(${(e * 24 * D).toFixed(2)}deg) rotateY(${(-o.dir * e * (M ? 0 : 14)).toFixed(2)}deg)`;
+        op = 1 - e * .75;
+      }
+      // the pivot is always the middle of the screen, also for tall sections
+      const top = o.el === o.s ? r.top : Math.max(r.top, Math.min(0, r.bottom - vh)), org = `50% ${(vh * .5 - top).toFixed(0)}px`;
+      const key = tr + op.toFixed(3); if (o.key !== key) { o.key = key; o.el.style.transformOrigin = org; o.el.style.transform = tr; o.el.style.opacity = op < 1 ? op.toFixed(3) : ''; }
     }
-    for (const o of SEQ) if (!used.has(o)) clearT(o);
-    const wk = act.toFixed(3); if (world.dataset.k !== wk) { world.dataset.k = wk; world.style.opacity = wk; }
-    if (act > 0) { wFloor.style.backgroundPosition = `${(camX * 520).toFixed(1)}px ${(scrollY * .35 + camY * 400).toFixed(1)}px`; wCeil.style.backgroundPosition = `${(camX * 380).toFixed(1)}px ${(-scrollY * .25).toFixed(1)}px`; }
   }
   // zips between chapters open as they cross the screen
   const ZIPS = $$('.zip');

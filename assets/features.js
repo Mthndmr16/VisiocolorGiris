@@ -138,6 +138,16 @@
       g.drawImage(img, x0 - 1, y0 - 1, x1 - x0 + 2, y1 - y0 + 2, x0 - 1, y0 - 1, x1 - x0 + 2, y1 - y0 + 2);
       g.restore();
     }
+    const FG = 16, FLOWR = [0.0033,-0.0466,0.005,-0.0435,0.0063,-0.0356,0.0049,-0.0308,0.0001,-0.028,-0.0028,-0.023,-0.001,-0.0108,-0.0027,-0.0073,-0.0031,-0.009,-0.001,-0.0053,0.0005,-0.0031,0.0019,-0.0015,0.0046,-0.0023,0.0031,-0.0047,-0.0023,0.0043,-0.0143,0.0124,-0.0196,0.013,0.0037,-0.0462,0.0041,-0.0446,0.0044,-0.037,0.0032,-0.0298,0.001,-0.0264,-0.0004,-0.0203,-0.0004,-0.0105,-0.002,-0.0076,-0.0019,-0.0076,0.0001,-0.0047,0.001,-0.0027,0.0016,-0.0011,0.0024,-0.0023,0.0012,-0.0036,-0.0025,0.0035,-0.0133,0.0097,-0.0189,0.0103,0.0034,-0.0441,0.0012,-0.0439,-0.0001,-0.0359,0.0001,-0.0237,0.0028,-0.0199,0.0018,-0.0141,-0.0004,-0.0086,-0.0009,-0.006,-0.0004,-0.002,0.001,-0.0003,0.0007,0.0001,-0.0007,0.0014,-0.002,-0.0012,-0.0027,-0.0043,-0.0056,0.0011,-0.0148,0.0065,-0.0207,0.0072,-0.0021,-0.0418,-0.0039,-0.0409,-0.0036,-0.0311,-0.0019,-0.0157,-0.0005,-0.0107,-0.0025,-0.0063,-0.0029,-0.0045,-0.002,-0.0034,-0.0006,0.0033,0.0013,0.0063,0.0006,0.0056,-0.0032,0.004,-0.0063,-0.0005,-0.0087,-0.0023,-0.0149,0.0044,-0.024,0.0085,-0.0281,0.0086,-0.0083,-0.0382,-0.0079,-0.0368,-0.0052,-0.0278,-0.0031,-0.0135,-0.0044,-0.0058,-0.0062,-0.0021,-0.0059,-0.0023,-0.0039,-0.004,-0.0003,0.0029,0.0012,0.0089,-0.0002,0.0086,-0.004,0.005,-0.008,0.0001,-0.0138,0.0057,-0.0213,0.0119,-0.0268,0.0131,-0.0284,0.0133,-0.0056,-0.0338,-0.0056,-0.0323,-0.0048,-0.0268,-0.0029,-0.0171,-0.0038,-0.0074,-0.005,-0.0026,-0.0053,-0.0032,-0.0032,-0.0058,0.0008,-0.001,0.0011,0.0066,-0.0019,0.0086,-0.004,0.0064,-0.0062,0.0049,-0.0123,0.0109,-0.0196,0.0143,-0.0247,0.0148,-0.0265,0.0154,-0.0037,-0.0305,-0.0041,-0.0286,-0.004,-0.0254,-0.0025,-0.021,-0.002,-0.0126,-0.0023,-0.0065,-0.0016,-0.0053,0.0005,-0.0047,0.0024,-0.0015,0.0011,0.0033,-0.0026,0.0066,-0.0039,0.0082,-0.0053,0.0092,-0.0114,0.0122,-0.0187,0.014,-0.0236,0.0146,-0.0253,0.0151,-0.0034,-0.0279,-0.0033,-0.026,-0.0025,-0.0232,-0.0017,-0.0202,-0.0011,-0.0142,-0.0007,-0.0084,0.0013,-0.0055,0.0037,-0.0031,0.0039,-0.0003,0.0015,0.003,-0.0018,0.0063,-0.0034,0.0098,-0.0067,0.0119,-0.0135,0.0136,-0.0194,0.0149,-0.0228,0.0158,-0.0238,0.0161,-0.0027,-0.0266,-0.0024,-0.0243,-0.0014,-0.0202,-0.0017,-0.0168,-0.0021,-0.013,-0.0013,-0.0083,0.0014,-0.0049,0.0038,-0.0025,0.0037,0.0004,0.0011,0.0036,-0.0018,0.0064,-0.0044,0.0099,-0.0091,0.0135,-0.0134,0.0153,-0.0167,0.0174,-0.0195,0.0172,-0.02,0.0165,-0.0031,-0.0242,-0.0031,-0.0222,-0.0033,-0.019,-0.0037,-0.0155,-0.0037,-0.0113,-0.0024,-0.0078,0.0007,-0.0048,0.0032,-0.0024,0.0031,0.0003,0.0004,0.0034,-0.003,0.0051,-0.0055,0.0072,-0.0068,0.009,-0.0098,0.01,-0.0124,0.0128,-0.0146,0.0162,-0.0152,0.0175,-0.003,-0.0225,-0.0036,-0.0212,-0.0049,-0.019,-0.0049,-0.0147,-0.0039,-0.0097,-0.0026,-0.0072,0.0004,-0.0042,0.0025,-0.0022,0.0027,-0.0001,0.0009,0.0028,-0.0026,0.0045,-0.004,0.0053,-0.0024,0.0056,-0.0051,0.0064,-0.009,0.0084,-0.0119,0.0154,-0.013,0.0188,-0.0023,-0.0213,-0.0029,-0.0199,-0.0035,-0.0167,-0.0027,-0.0126,-0.0026,-0.0102,-0.0019,-0.0071,0.0003,-0.0026,0.0016,-0.0015,0.0024,-0.0004,0.0017,0.0021,-0.0013,0.0045,-0.0028,0.0058,-0.0019,0.0057,-0.0033,0.006,-0.0075,0.0098,-0.0117,0.017,-0.0131,0.0194,-0.0012,-0.0163,-0.0013,-0.0154,-0.0011,-0.0138,0.0002,-0.0117,0.0004,-0.0104,0.0005,-0.0066,0.0008,-0.0011,0.0012,-0.0004,0.002,-0.0008,0.0019,0.001,-0.0003,0.004,-0.0018,0.0058,-0.0019,0.0063,-0.003,0.0071,-0.0071,0.0121,-0.0119,0.0184,-0.0132,0.0199,0.0012,-0.0126,0.0011,-0.0125,0.0013,-0.012,0.002,-0.011,0.0023,-0.0099,0.0027,-0.0061,0.002,-0.0015,0.0014,0.0001,0.0015,0.0003,0.0016,0.0018,0.0004,0.0047,-0.0008,0.0069,-0.0014,0.0087,-0.0036,0.011,-0.0068,0.014,-0.01,0.0189,-0.011,0.0212,0.0042,-0.011,0.004,-0.0107,0.0034,-0.0101,0.0029,-0.0099,0.0025,-0.0092,0.0026,-0.0055,0.0018,-0.0017,0.0005,0.0004,0.0006,0.0028,0.0014,0.005,0.0006,0.0079,-0.0001,0.0093,-0.001,0.0102,-0.0037,0.013,-0.0054,0.0156,-0.0067,0.0201,-0.0082,0.0228,0.0053,-0.0104,0.0055,-0.01,0.0049,-0.009,0.0033,-0.009,0.0013,-0.0081,0.0013,-0.0032,0.0005,-0.0005,-0.0009,0.0009,-0.0002,0.0051,0.0009,0.0082,0.0003,0.0106,0.0008,0.0102,-0.0003,0.0101,-0.0029,0.013,-0.0036,0.0188,-0.0045,0.0237,-0.0059,0.0255,0.0059,-0.01,0.0062,-0.0096,0.0055,-0.0088,0.0033,-0.0088,-0.0001,-0.0084,0.0002,-0.0032,-0.0002,-0.0004,-0.0013,0.0008,-0.0006,0.0062,0.0005,0.0093,0.0002,0.0114,0.0018,0.01,0.0001,0.0096,-0.0027,0.0125,-0.0035,0.0207,-0.0048,0.0258,-0.0057,0.0271], FLOW = []; for (let q = 0; q < FLOWR.length; q += 2) FLOW.push([FLOWR[q], FLOWR[q + 1]]);
+    const CLEAN = [376, 323, 294];
+    function flowDraw(g, S, k) {
+      const sx = BX * ph.naturalWidth, sy = BY * ph.naturalHeight, ss = BS * ph.naturalWidth, G = FG;
+      const src = (i, j) => { const f = FLOW[j * (G + 1) + i]; return [sx + (i / G + f[0] * k) * ss, sy + (j / G + f[1] * k) * ss]; }, dst = (i, j) => [i / G * S, j / G * S];
+      for (let j = 0; j < G; j++) for (let i = 0; i < G; i++) {
+        tri(g, ph, src(i, j), src(i + 1, j), src(i + 1, j + 1), dst(i, j), dst(i + 1, j), dst(i + 1, j + 1));
+        tri(g, ph, src(i, j), src(i + 1, j + 1), src(i, j + 1), dst(i, j), dst(i + 1, j + 1), dst(i, j + 1));
+      }
+    }
     function warpDraw(g, S, a, alpha) {
       const sx = BX * ph.naturalWidth, sy = BY * ph.naturalHeight, ss = BS * ph.naturalWidth, N = 12, base = g.getTransform();
       g.globalAlpha = alpha;
@@ -165,29 +175,26 @@
       const bx = pr.left + pr.width * BX - sr.left, by = pr.top + pr.height * BY - sr.top, bw = pr.width * BS;
       const ex = cr.left - sr.left, ey = cr.top - sr.top, ew = cr.width;
       const fk = ss5(flyK), pcK = 1 - ss5(seg(unw, 0, .38));
-      fly.style.transform = `translate(${lerp(bx, ex, flyK).toFixed(1)}px,${(lerp(by, ey, flyK) - Math.sin(Math.PI * flyK) * 70).toFixed(1)}px) ` + TILT(fk, false);
+      fly.style.transform = `translate(${lerp(bx, ex, flyK).toFixed(1)}px,${(lerp(by, ey, flyK) - Math.sin(Math.PI * flyK) * 60).toFixed(1)}px) rotate(${(Math.sin(Math.PI * flyK) * -6).toFixed(2)}deg)`;
       fly.style.transformOrigin = '50% 50%';
       fly.style.width = fly.style.height = lerp(bw, ew, flyK).toFixed(1) + 'px'; fly.style.opacity = flyK > 0 ? (1 - smooth(seg(flyK, .97, 1))).toFixed(3) : 0;
-      if (flyK > 0 && flyK < 1) { fg.clearRect(0, 0, 260, 260); warpDraw(fg, 260, fk, 1); }
-      patchFig.style.transform = flyK > .96 ? TILT(pcK, false) : ''; patchFig.style.setProperty('--pin', (flyK > .96 ? pcK * smooth(seg(flyK, .96, 1)) : 0).toFixed(3));
+      if (flyK > 0 && flyK < 1 && !flyCv.done) { flyCv.done = 1; fg.drawImage(ph, BX * ph.naturalWidth, BY * ph.naturalHeight, BS * ph.naturalWidth, BS * ph.naturalWidth, 0, 0, 260, 260); }
+      
       // middle panel: the photographed patch, folded and in perspective, is pulled flat on a mesh; then the clean tile replaces it
       const key = [unw.toFixed(4), (flyK > .95 ? flyK.toFixed(3) : 0), rep.toFixed(3)].join();
       if (key !== last) {
         last = key; const S = patchCv.width; pg.clearRect(0, 0, S, S);
         if (flyK > .96) {
-          // landed: perspective is corrected on four corner pins, then the folds are pulled flat on the mesh,
-          // then a scan line wipes the corrected photo into the clean, seamless tile
-          const a = 1 - ss5(seg(unw, .15, .62)), wipe = ss5(seg(unw, .56, 1));
-          warpDraw(pg, S, a, 1);
-          if (wipe > 0) {
-            const wx = wipe * S * 1.08 - S * .04; pg.save(); pg.beginPath(); pg.rect(0, 0, Math.max(0, wx), S); pg.clip();
-            pg.drawImage(pat, 0, 0, pat.naturalWidth * .5, pat.naturalHeight * .5, 0, 0, S, S); pg.restore();
-            if (wipe < 1) { const gr = pg.createLinearGradient(wx - 60, 0, wx + 6, 0); gr.addColorStop(0, 'rgba(39,190,241,0)'); gr.addColorStop(.85, 'rgba(39,190,241,.35)'); gr.addColorStop(1, 'rgba(255,255,255,.95)'); pg.fillStyle = gr; pg.fillRect(wx - 60, 0, 66, S); }
-          }
-          const la = .85 * (1 - ss5(seg(unw, .58, .8)));
+          // landed exactly as photographed. The folds are measured as a flow field between the photo and the clean print
+          // (computed from these two images), so the cloth relaxes along its own creases into the flat repeat
+          const k = ss5(seg(unw, .04, .86)), c = ss5(seg(unw, .3, .95));
+          pg.globalAlpha = smooth(seg(flyK, .96, 1)); flowDraw(pg, S, k); pg.globalAlpha = 1;
+          if (c > 0) { pg.globalAlpha = c; pg.drawImage(pat, CLEAN[0], CLEAN[1], CLEAN[2], CLEAN[2], 0, 0, S, S); pg.globalAlpha = 1; }
+          const la = .75 * smooth(seg(unw, 0, .12)) * (1 - ss5(seg(unw, .62, .9)));
           if (la > .005) {
-            pg.save(); pg.strokeStyle = `rgba(39,190,241,${la.toFixed(3)})`; pg.lineWidth = 1.3; pg.shadowColor = 'rgba(39,190,241,.9)'; pg.shadowBlur = 8;
-            const N = 10; for (let k = 0; k <= N; k++) { for (const ax of [0, 1]) { pg.beginPath(); for (let t = 0; t <= 20; t++) { const u = ax ? k / N : t / 20, v = ax ? t / 20 : k / N, d = DW(u, v, a); const x = (u + d[0]) * S, y = (v + d[1]) * S; t ? pg.lineTo(x, y) : pg.moveTo(x, y); } pg.stroke(); } }
+            pg.save(); pg.strokeStyle = `rgba(39,190,241,${la.toFixed(3)})`; pg.lineWidth = 1.1; pg.shadowColor = 'rgba(39,190,241,.8)'; pg.shadowBlur = 6;
+            const G = FG, amp = 3 * (1 - k);
+            for (let a = 0; a <= G; a += 2) for (const ax of [0, 1]) { pg.beginPath(); for (let b = 0; b <= G; b++) { const ii = ax ? a : b, jj = ax ? b : a, f = FLOW[jj * (G + 1) + ii]; const x = (ii / G - f[0] * amp) * S, y = (jj / G - f[1] * amp) * S; b ? pg.lineTo(x, y) : pg.moveTo(x, y); } pg.stroke(); }
             pg.restore();
           }
         }
@@ -269,7 +276,7 @@
       cx = lerp(cx, endC[0], back); cy = lerp(cy, endC[1], back);
       const tilt = .32 * dive * (1 - back) + .62 * reveal, yaw = -.12 * dive + .16 * back - .38 * reveal;
       const light = .55 + now / 1000 * .18 * (1 - reveal) + reveal * Math.PI * 1.3;
-      J.draw({ t: now / 1000, cx, cy, zoom, tilt, yaw, rows: yarn > 0 ? rows : 1e5, plan: plan * N, yarn, risk: risk * (1 - yarn), fix, light });
+      J.draw({ t: now / 1000, cx, cy, zoom, tilt, yaw, rows: yarn > 0 && weave < 1 ? rows : 1e5, plan: plan * N, yarn, risk: risk * (1 - yarn), fix, light });
       const st = [plan > 0 && risk < .3, risk >= .3 && yarn < .5, yarn >= .5 && reveal < .3, reveal >= .3 && exp < .5, exp >= .5];
       if (lastP !== st.indexOf(true)) { lastP = st.indexOf(true); steps.forEach((li, i) => li.classList.toggle('on', st[i])); }
       sec.style.setProperty('--exp', exp.toFixed(3)); sec.style.setProperty('--risk', (risk * (1 - yarn)).toFixed(3));

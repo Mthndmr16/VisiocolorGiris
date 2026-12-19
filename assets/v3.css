@@ -1355,15 +1355,7 @@ main { position: relative; z-index: 1; }
 }
 .gal-styles span { cursor: pointer; pointer-events: auto; } .gal-styles { pointer-events: auto; }
 
-/* ════════ v4.0 · tek kamera, tek 3D dünya ════════ */
-.world { position: fixed; inset: 0; z-index: 0; pointer-events: none; opacity: 0; perspective: 600px; overflow: hidden; }
-.w-floor, .w-ceil { position: absolute; left: -60%; right: -60%; height: 120%; background-image: linear-gradient(rgba(39, 190, 241, .22) 1px, transparent 1px), linear-gradient(90deg, rgba(139, 92, 255, .2) 1px, transparent 1px); background-size: 90px 90px; }
-.w-floor { top: 55%; transform-origin: 50% 0; transform: rotateX(76deg); -webkit-mask-image: linear-gradient(transparent, #000 20%, transparent 80%); mask-image: linear-gradient(#000 0%, transparent 70%); }
-.w-ceil { bottom: 55%; transform-origin: 50% 100%; transform: rotateX(-76deg); opacity: .45; mask-image: linear-gradient(0deg, #000 0%, transparent 70%); }
-.w-glow { position: absolute; left: 0; right: 0; top: 40%; height: 20%; background: radial-gradient(50% 50% at 50% 50%, rgba(39, 190, 241, .18), transparent 70%); }
-#main { position: relative; z-index: 1; }
-.pinsec[data-auto], .pinsec[data-manual] { height: 150vh !important; height: 150svh !important; }
-@media (max-width: 760px) { .pinsec[data-auto], .pinsec[data-manual] { height: 140dvh !important; } }
+
 .cx-patch { position: relative; transform-style: preserve-3d; will-change: transform; }
 .cx-pins { position: absolute; left: 0; top: 0; width: 100%; aspect-ratio: 1; pointer-events: none; opacity: var(--pin, 0); }
 .cx-pins i { position: absolute; width: 14px; height: 14px; margin: -7px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 3px rgba(39,190,241,.9), 0 0 16px rgba(39,190,241,.9); }

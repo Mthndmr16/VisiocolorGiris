@@ -68,8 +68,8 @@ void main(){
     vec3 T = isW ? normalize(vec3(st * .18, 1., 0.)) : normalize(vec3(1., st * .18, 0.));
     vec3 alb = isW ? navy : gold; alb *= (.92 + .08 * st) * (.86 + .28 * h1(isW ? vec2(float(ic.x), 3.) : vec2(7., float(ic.y))));
     float dif = .1 + .9 * pow(max(dot(n, l), 0.), 1.4);
-    vec3 sp = isW ? aniso(T, n, l, v, 90.) * vec3(.35, .45, .85) * (.32 + .1 * st) : aniso(T, n, l, v, 26.) * vec3(1., .78, .4) * 1.5;
-    if (!isW) { float g = h1(floor(c * 9.) + floor(uT * 3.)); glint = step(.985, g) * pow(max(dot(reflect(-l, n), v), 0.), 8.) * 3.; }
+    vec3 sp = isW ? aniso(T, n, l, v, 90.) * vec3(.35, .45, .85) * (.32 + .1 * st) : aniso(T, n, l, v, 26.) * vec3(1., .78, .4) * .85;
+    
     float ao = .22 + .78 * pow(clamp(Hh, 0., 1.), .8); float other = isW ? Hf : Hw; if (other > 0.) ao *= .75 + .25 * smoothstep(0., .25, Hh - other);
     yarn = (alb * dif + sp + glint * vec3(1., .85, .5)) * ao;
     if (!woven) yarn *= .55;
@@ -79,17 +79,19 @@ void main(){
   if (lod > 0.) {
     vec3 nf = vec3(0, 0, 1); float wt = woven ? L : 1.;
     vec3 cw = navy * (.2 + .8 * max(l.z, 0.)) + aniso(vec3(0, 1, 0), nf, l, v, 90.) * vec3(.35, .45, .85) * .35;
-    vec3 cf = gold * (.2 + .8 * max(l.z, 0.)) + aniso(vec3(1, 0, 0), nf, l, v, 26.) * vec3(1., .78, .4) * 1.2;
+    vec3 cf = gold * (.2 + .8 * max(l.z, 0.)) + aniso(vec3(1, 0, 0), nf, l, v, 26.) * vec3(1., .78, .4) * .6;
     vec3 flat_ = mix(cf, cw, wt) * .78; if (!woven) flat_ = navy * .5;
     yarn = mix(yarn, flat_, lod);
   }
   // the fell line and the shuttle running along it
   float fd = c.y - uRows;
-  if (uRows < 1e4) { yarn += vec3(.2, .75, 1.) * exp(-abs(fd) * 4.) * .22 * uYarn; float sx2 = fract(uT * .45) * 60. - 30. + uCam.x; yarn += vec3(1., .9, .6) * exp(-length(vec2((c.x - sx2) * .25, fd * 1.5))) * 1.4 * uYarn; }
+  if (uRows < 1e4) { yarn += vec3(.2, .75, 1.) * exp(-abs(fd) * 4.) * .22 * uYarn; float sx2 = fract(uT * .45) * 60. - 30. + uCam.x; yarn += vec3(1., .9, .6) * exp(-length(vec2((c.x - sx2) * .25, fd * 1.5))) * .6 * uYarn * (1. - smoothstep(.3, .8, ps)); }
   vec3 col = mix(paper, yarn, uYarn);
   // fog toward the horizon when the camera tilts
   float fog = exp(-max(0., t - f) / (f * 5.)); col = mix(bg, col, fog);
   col *= 1. - .35 * dot(px / uRes, px / uRes);
+  col = col / (1. + col * .9);                         // soft tone curve: highlights roll off instead of blowing out
+  col *= 1.25;
   o = vec4(pow(col, vec3(1. / 2.2)), 1.);
 }`;
   function create(canvas, data, N) {
