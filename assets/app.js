@@ -56,7 +56,13 @@
   const scrollTo0 = y => window.scrollTo({ top: y, behavior: RM ? 'auto' : 'smooth' });
   document.addEventListener('click', e => {
     const a = e.target.closest('a[href^="#"]'); if (!a) return; const id = a.getAttribute('href').slice(1), el = id && document.getElementById(id); if (!el) return;
-    e.preventDefault(); const off = el.classList.contains('pinsec') || el.id === 'hikaye' ? 0 : -90; scrollTo(el.getBoundingClientRect().top + scrollY + off);
+    e.preventDefault();
+    // layout position (offsetTop), so the scene transforms of a section that is entering do not shift the target
+    const absTop = n => { let t = 0; while (n) { t += n.offsetTop; n = n.offsetParent; } return t; };
+    const hdr = ($('.top') || {}).offsetHeight || 84;
+    // packages: land with the hanging price tags right under the header, rail included
+    if (id === 'fiyat' && $('.tag-rail', el)) return scrollTo(absTop($('.tag-rail', el)) - hdr - 14);
+    const off = el.classList.contains('pinsec') || el.id === 'hikaye' ? 0 : -90; scrollTo(absTop(el) + off);
   });
 
   // ══════════ header, reveal, counters, pricing ══════════
