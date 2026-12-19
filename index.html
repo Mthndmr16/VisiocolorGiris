@@ -1,6 +1,28 @@
 <!doctype html>
 <html lang="tr">
 <head>
+<script>
+window.VCAuto = (function () {
+  // sections that play on their own clock while they are on screen, instead of being scrubbed by a long scroll
+  const S = new WeakMap();
+  const st = el => { let s = S.get(el); if (!s) { s = { p: 0, last: 0, hold: 0, away: true, dur: +el.dataset.auto || 12 }; S.set(el, s); } return s; };
+  function p(el) {
+    const s = st(el), now = performance.now();
+    if (now !== s.last) {
+      const dt = s.last ? Math.min(.1, (now - s.last) / 1000) : 0; s.last = now;
+      const r = el.getBoundingClientRect(), vh = innerHeight, vis = r.top < vh * .55 && r.bottom > vh * .45;
+      if (!vis) { if (r.bottom < -vh * .3 || r.top > vh * 1.3) s.away = true; }
+      else {
+        if (s.away) { s.away = false; s.p = 0; s.hold = 0; }
+        if (s.p < 1) s.p = Math.min(1, s.p + dt / s.dur); else if ((s.hold += dt) > 3.2) { s.p = 0; s.hold = 0; }
+        el.style.setProperty('--auto', s.p.toFixed(4));
+      }
+    }
+    return s.p;
+  }
+  return { p, seek(el, v) { const s = st(el); s.p = v; s.hold = 0; } };
+})();
+</script>
 <script>window.VC_MOB = matchMedia("(max-width: 760px)").matches; window.VC_DPR = window.VC_MOB ? 1.5 : 2;</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -78,7 +100,7 @@
 </section>
 
 <!-- ═══ 2. AI pattern studio: a coverflow of patterns we generated with Visiocolor ═══ -->
-<section class="pinsec gal" id="desen" data-pil="1" data-chip="Metinden Desen" aria-labelledby="gal-h" style="--h:300vh">
+<section class="pinsec gal" id="desen" data-manual="1" data-pil="1" data-chip="Metinden Desen" aria-labelledby="gal-h" style="--h:300vh">
   <div class="pin">
     <div class="gal-copy">
       <p class="eyebrow"><i></i>Desen AI · Metinden desen</p>
@@ -102,7 +124,7 @@
 </section>
 
 <!-- ═══ 2b. Similar & multi-reference ═══ -->
-<section class="pinsec bz" id="benzer" data-pil="1" data-chip="Benzer &amp; Çoklu Referans" aria-labelledby="mr-h" style="--h:380vh">
+<section class="pinsec bz" id="benzer" data-auto="18" data-pil="1" data-chip="Benzer &amp; Çoklu Referans" aria-labelledby="mr-h" style="--h:380vh">
   <div class="pin">
     <div class="bz-copy">
       <p class="eyebrow"><i></i>Desen AI · Benzer desen &amp; çoklu referans</p>
@@ -140,7 +162,7 @@
 </section>
 
 <!-- ═══ 3. Repeat: 1×1 → block → half drop → brick → mirror → full-bleed fabric ═══ -->
-<section class="pinsec cx" id="cikar" data-pil="1" data-chip="Fotoğraftan Desen" aria-labelledby="cx-h" style="--h:340vh">
+<section class="pinsec cx" id="cikar" data-auto="13" data-pil="1" data-chip="Fotoğraftan Desen" aria-labelledby="cx-h" style="--h:340vh">
   <div class="pin">
     <div class="cx-copy">
       <p class="eyebrow"><i></i>Desen AI · Fotoğraftan desen çıkarma</p>
@@ -158,7 +180,7 @@
     </div>
   </div>
 </section>
-<section class="pinsec rep" id="raport" data-pil="1" data-chip="Akıllı Raport" aria-labelledby="rep-h" style="--h:280vh">
+<section class="pinsec rep" id="raport" data-auto="12" data-pil="1" data-chip="Akıllı Raport" aria-labelledby="rep-h" style="--h:280vh">
   <div class="pin">
     <canvas class="r3-cv" aria-label="Desenin raportla sonsuz bir kumaşa dönüşmesi"></canvas>
     <div class="r3-copy">
@@ -173,7 +195,7 @@
 </section>
 
 <!-- ═══ 4. Colourways: one pattern becomes a wall of colourways ═══ -->
-<section class="pinsec var2" id="varyant" data-pil="1" data-chip="Renk Varyantı" aria-labelledby="var-h" style="--h:300vh">
+<section class="pinsec var2" id="varyant" data-auto="14" data-pil="1" data-chip="Renk Varyantı" aria-labelledby="var-h" style="--h:300vh">
   <div class="pin">
     <div class="v2-copy">
       <p class="eyebrow"><i></i>Desen AI · Dijital varyant</p>
@@ -213,7 +235,7 @@
 </section>
 
 <!-- ═══ 5. Colour separation: plates explode out of the pattern ═══ -->
-<section class="pinsec as" id="asistan" data-pil="1" data-chip="AI Asistan · bas-konuş" aria-labelledby="as-h" style="--h:380vh">
+<section class="pinsec as" id="asistan" data-auto="22" data-pil="1" data-chip="AI Asistan · bas-konuş" aria-labelledby="as-h" style="--h:380vh">
   <div class="pin">
     <div class="as-copy">
       <p class="eyebrow"><i></i>Desen AI · AI Asistan · bas-konuş</p>
@@ -228,7 +250,7 @@
     </div>
   </div>
 </section>
-<section class="pinsec rip" id="ayrim" data-pil="2" data-chip="Renk Ayrımı" aria-labelledby="sep-h" style="--h:300vh">
+<section class="pinsec rip" id="ayrim" data-auto="12" data-pil="2" data-chip="Renk Ayrımı" aria-labelledby="sep-h" style="--h:300vh">
   <div class="pin">
     <div class="rp-head">
       <p class="eyebrow"><i></i>Renk &amp; Baskı · Otomatik RIP</p>
@@ -267,7 +289,7 @@
 </section>
 
 <!-- ═══ 7. Clean · vectorize · upscale ═══ -->
-<section class="pinsec kc" id="kartela" data-pil="2" data-chip="Kartela &amp; QR" aria-labelledby="kc-h" style="--h:360vh">
+<section class="pinsec kc" id="kartela" data-auto="13" data-pil="2" data-chip="Kartela &amp; QR" aria-labelledby="kc-h" style="--h:360vh">
   <div class="pin">
     <div class="kc-copy">
       <p class="eyebrow"><i></i>Renk &amp; Baskı · Dijital kartela &amp; QR</p>
@@ -283,7 +305,7 @@
     </div>
   </div>
 </section>
-<section class="pinsec up2" id="netlik" data-pil="2" data-chip="Temizle &amp; Netleştir" aria-labelledby="up-h" style="--h:300vh">
+<section class="pinsec up2" id="netlik" data-auto="11" data-pil="2" data-chip="Temizle &amp; Netleştir" aria-labelledby="up-h" style="--h:300vh">
   <div class="pin">
     <div class="u2-copy">
       <p class="eyebrow"><i></i>Renk &amp; Baskı · Arşiv kurtarma</p>
@@ -302,7 +324,7 @@
 </section>
 
 <!-- ═══ 8. Hanger rack ═══ -->
-<section class="pinsec jq" id="jakar" data-pil="3" data-chip="Dokuma &amp; Jakar" aria-labelledby="jq-h" style="--h:380vh">
+<section class="pinsec jq" id="jakar" data-auto="16" data-pil="3" data-chip="Dokuma &amp; Jakar" aria-labelledby="jq-h" style="--h:380vh">
   <div class="pin">
     <div class="jq-copy">
       <p class="eyebrow"><i></i>Kumaş &amp; 3D · Dokuma &amp; Jakar Editörü</p>
@@ -344,7 +366,7 @@
 </section>
 
 <!-- ═══ 9. AI mannequins: the lookbook ═══ -->
-<section class="pinsec look" id="manken" data-pil="3" data-chip="Mankene Giydir" aria-labelledby="lk-h" style="--h:300vh">
+<section class="pinsec look" id="manken" data-auto="14" data-pil="3" data-chip="Mankene Giydir" aria-labelledby="lk-h" style="--h:300vh">
   <div class="pin">
     <div class="lk-head">
       <p class="eyebrow"><i></i>3D &amp; Ürün · AI Asistan: Desen → Mankene Giydir</p>
@@ -358,7 +380,7 @@
 </section>
 
 <!-- ═══ 10. AI product studio ═══ -->
-<section class="pinsec ps" id="urunstudyo" data-pil="3" data-chip="AI Ürün Stüdyosu" aria-labelledby="ps-h" style="--h:320vh">
+<section class="pinsec ps" id="urunstudyo" data-auto="16" data-pil="3" data-chip="AI Ürün Stüdyosu" aria-labelledby="ps-h" style="--h:320vh">
   <div class="pin">
     <div class="ps-copy">
       <p class="eyebrow"><i></i>3D &amp; Ürün · AI Ürün Görseli Stüdyosu</p>

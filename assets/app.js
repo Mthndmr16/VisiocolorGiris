@@ -14,7 +14,7 @@
   const hex2 = h => [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16));
   const toHex = c => '#' + c.map(v => Math.round(clamp(v, 0, 255)).toString(16).padStart(2, '0')).join('').toUpperCase();
   let vw = innerWidth, vh = innerHeight;
-  const prog = el => { const r = el.getBoundingClientRect(); return clamp(-r.top / Math.max(1, r.height - vh)); };
+  const prog = el => { if (el.dataset.auto) return VCAuto.p(el); const r = el.getBoundingClientRect(); return clamp(-r.top / Math.max(1, r.height - vh)); };
   const onScreen = el => { const r = el.getBoundingClientRect(); return r.bottom > -60 && r.top < vh + 60; };
   const mouse = { x: vw / 2, y: vh / 2 };
   addEventListener('pointermove', e => { mouse.x = e.clientX; mouse.y = e.clientY; }, { passive: true });
@@ -224,13 +224,23 @@
   const FC = $$('.fc', flowIn), FS = $$('span', galStyles);
   const G = { mode: 0, a: 0, lastMode: -1, lastI: -1, lastA: -9 };
   galModes.addEventListener('click', e => { const b = e.target.closest('button'); if (b) { G.mode = +b.dataset.m; } });
-  // a click on a card scrolls to it
-  flow.addEventListener('click', e => { const f = e.target.closest('.fc'); if (!f) return; const r = gal.getBoundingClientRect(), span = gal.offsetHeight - vh;
-    const target = scrollY + r.top + span * clamp((+f.dataset.i + .5) / GAL.length); lenis ? lenis.scrollTo(target, { duration: 1.1 }) : scrollTo({ top: target, behavior: 'smooth' }); });
+  // the visitor walks through the collection: arrows, a click on a card, a swipe or the keyboard
+  G.t = 0;
+  const galGo = t => { G.t = t; };
+  const galNav = document.createElement('div'); galNav.className = 'gal-arw';
+  galNav.innerHTML = '<button type="button" class="gn-b" data-d="-1" aria-label="Önceki desen">←</button><button type="button" class="gn-b" data-d="1" aria-label="Sonraki desen">→</button>';
+  gal.querySelector('.pin').appendChild(galNav);
+  galNav.addEventListener('click', e => { const b = e.target.closest('button'); if (b) galGo(G.t + +b.dataset.d); });
+  $('.con-go', gal).addEventListener('click', () => galGo(G.t + 1));
+  galStyles.addEventListener('click', e => { const sp = e.target.closest('span[data-i]'); if (!sp) return; const n = GAL.length, cur = ((G.t % n) + n) % n; let d = +sp.dataset.i - cur; if (d > n / 2) d -= n; if (d < -n / 2) d += n; galGo(G.t + d); });
+  flow.addEventListener('click', e => { const f = e.target.closest('.fc'); if (!f) return; const n = GAL.length, cur = ((G.t % n) + n) % n; let d = +f.dataset.i - cur; if (d > n / 2) d -= n; if (d < -n / 2) d += n; galGo(G.t + d); });
+  let gsx = null; flow.addEventListener('pointerdown', e => { gsx = e.clientX; });
+  flow.addEventListener('pointerup', e => { if (gsx == null) return; const dx = e.clientX - gsx; gsx = null; if (Math.abs(dx) > 40) galGo(G.t + (dx < 0 ? 1 : -1)); });
+  addEventListener('keydown', e => { if (!onScreen(gal) || e.target.closest('input,textarea')) return; const r = gal.getBoundingClientRect(); if (r.top > vh * .5 || r.bottom < vh * .5) return; if (e.key === 'ArrowRight') galGo(G.t + 1); if (e.key === 'ArrowLeft') galGo(G.t - 1); });
   const mixA = (A, B, w) => A.map((v, i) => v + (B[i] - v) * w);
   // per-card placement for a continuous position a: [x, y, z, rotX, rotY, rotZ, scale, clipX, roll, opacity, light]
   function place(c, j, a, cw, n) {
-    let d = j - a; if (d > n / 2) d -= n; if (d < -n / 2) d += n;
+    let d = (((j - a) % n) + n) % n; if (d > n / 2) d -= n;
     const ad = Math.abs(d), sg = Math.sign(d) || 1, w = clamp(1 - ad);
     switch (c) {
       case 0: { // gallery wall: the piece in front faces you, the rest turn away into the dark
@@ -252,8 +262,7 @@
   function galFrame(p, now) {
     const n = GAL.length;
     // scroll drives the collection: each pattern gets an equal slice — the prompt types, the model draws it, the next one slides in
-    const pos = clamp(p * .999) * n, i = Math.min(n - 1, Math.floor(pos)), f = pos - i;
-    const aT = i + smooth(seg(f, .72, 1)) * (i < n - 1 ? 1 : 0);
+    const i = ((G.t % n) + n) % n, aT = G.t;
     G.a += (aT - G.a) * .14; if (Math.abs(aT - G.a) < .0005) G.a = aT;
     // the prompt types and the model draws on its own clock once a pattern is in front: it never stops half-way
     if (G.genI !== i) { G.genI = i; G.genT = now; }
@@ -261,12 +270,12 @@
     if (G.mode !== G.lastMode) { if (G.lastMode >= 0) { flow.classList.add('mswitch'); clearTimeout(G.mt); G.mt = setTimeout(() => flow.classList.remove('mswitch'), 950); } flow.dataset.mode = GMODES[G.mode][0]; $$('button', galModes).forEach((b, k) => b.classList.toggle('on', k === G.mode)); }
     if (G.mode !== G.lastMode || Math.abs(G.a - G.lastA) > .0004) {
       G.lastMode = G.mode; G.lastA = G.a;
-      const cw = FC[0].offsetWidth || 400, c = GMODES[G.mode][2], on = Math.round(G.a) % n;
+      const cw = FC[0].offsetWidth || 400, c = GMODES[G.mode][2], on = ((Math.round(G.a) % n) + n) % n;
       FC.forEach((e2, j) => {
         const [x, y, z, rx, ry, rz, s, clipX, roll, op = 1, li = 1] = place(c, j, G.a, cw, n);
         e2.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,${z.toFixed(1)}px) rotateX(${rx}deg) rotateY(${ry.toFixed(2)}deg) rotateZ(${rz.toFixed(2)}deg) scale(${s.toFixed(3)})`;
         e2.style.setProperty('--clip', `${(clipX * 100).toFixed(1)}%`); e2.style.setProperty('--roll', roll); e2.style.opacity = op.toFixed(3); e2.style.setProperty('--li', li.toFixed(3));
-        let d = j - G.a; if (d > n / 2) d -= n; if (d < -n / 2) d += n;
+        let d = (((j - G.a) % n) + n) % n; if (d > n / 2) d -= n;
         e2.style.zIndex = c === 1 ? 100 + Math.round(d * 2) + (j === on ? 60 : 0) : 300 - Math.round(Math.abs(d) * 10);
         e2.classList.toggle('on', j === on);
       });
@@ -342,7 +351,7 @@
     v2grid.innerHTML = VPAL.map(([n], i) => `<figure><canvas width="200" height="200"></canvas><figcaption class="mono">${n}</figcaption></figure>`).join('');
     $$('canvas', v2grid).forEach((cv, i) => { recolour(small, VPAL[i][1], im); cv.getContext('2d').putImageData(im, 0, 0); });
   }).catch(() => {});
-  v2book.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const i = +b.dataset.i, r = varS.getBoundingClientRect(), span = varS.offsetHeight - vh, target = scrollY + r.top + span * (.04 + (i + .6) / (VPAL.length - 1) * .82); lenis ? lenis.scrollTo(target, { duration: 1.2 }) : scrollTo({ top: target, behavior: 'smooth' }); });
+  v2book.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const i = +b.dataset.i; VCAuto.seek(varS, .04 + (i + .6) / (VPAL.length - 1) * .82); });
   function varFrame(p) {
     if (!varM) return;
     const n = VPAL.length, T = clamp(seg(p, .04, .86)) * (n - 1), ti = Math.min(n - 1, Math.floor(T)), tf = T - ti, tj = Math.min(n - 1, ti + 1);

@@ -1342,3 +1342,15 @@ main { position: relative; z-index: 1; }
   .fb-tabs, .fb2-tabs { overflow-x: auto; flex-wrap: nowrap !important; }
   .look .pin, .ps .pin { padding-top: 66px !important; }
 }
+
+/* ════════ v3.9 · kendiliğinden oynayan bölümler ════════ */
+.pinsec[data-auto], .pinsec[data-manual] { height: 100vh !important; height: 100svh !important; }
+.pinsec[data-auto] > .pin::after { content: ""; position: absolute; left: 0; bottom: 0; height: 2px; width: calc(var(--auto, 0) * 100%); background: linear-gradient(90deg, #27bef1, #8b5cf6); opacity: .7; pointer-events: none; z-index: 30; }
+.gal-arw { position: absolute; z-index: 400; right: var(--gut, 40px); bottom: 7vh; display: flex; gap: 10px; }
+.gn-b { width: 52px; height: 52px; border-radius: 50%; border: 1px solid rgba(255,255,255,.18); background: rgba(18,18,24,.7); backdrop-filter: blur(10px); color: #fff; font-size: 20px; cursor: pointer; transition: background .2s, transform .2s; }
+.gn-b:hover { background: rgba(39,190,241,.25); transform: scale(1.06); }
+@media (max-width: 760px) {
+  .pinsec[data-auto], .pinsec[data-manual] { height: 100dvh !important; }
+  .gal-arw { bottom: 52px; right: var(--gut); } .gn-b { width: 42px; height: 42px; font-size: 17px; }
+}
+.gal-styles span { cursor: pointer; pointer-events: auto; } .gal-styles { pointer-events: auto; }

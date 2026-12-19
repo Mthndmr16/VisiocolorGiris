@@ -10,7 +10,7 @@
   const smooth = t => t * t * (3 - 2 * t), ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
   const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let vh = innerHeight; addEventListener('resize', () => { vh = innerHeight; });
-  const prog = el => { const r = el.getBoundingClientRect(), span = el.offsetHeight - vh; return span > 0 ? clamp(-r.top / span) : clamp(1 - r.top / vh); };
+  const prog = el => { if (el.dataset.auto) return VCAuto.p(el); const r = el.getBoundingClientRect(), span = el.offsetHeight - vh; return span > 0 ? clamp(-r.top / span) : clamp(1 - r.top / vh); };
   const onScreen = el => { const r = el.getBoundingClientRect(); return r.bottom > -40 && r.top < vh + 40; };
   const loadImg = src => new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = src; });
   const hex2 = h => [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16));
@@ -117,6 +117,7 @@
     const sec = $('#cikar'); if (!sec) return null;
     const photo = $('.cx-photo', sec), patchCv = $('.cx-patch canvas', sec), pg = patchCv.getContext('2d'), tileCv = $('.cx-tile canvas', sec), tg = tileCv.getContext('2d'), fly = $('.cx-fly', sec), box = $('.cx-box', sec), steps = $$('.cx-steps li', sec);
     let ph = null, pat = null; const BX = .435, BY = .42, BS = .13;   // the sample box on the dress (fractions of the photo)
+    let tpat = null;
     Promise.all([loadImg('visuals/manken/f_ottoman_elbise.webp'), loadImg('patterns/gen/ottoman.webp')]).then(([a, b]) => { ph = a; pat = b; }).catch(() => {});
     let last = '';
     function frame(p, now) {
@@ -157,8 +158,12 @@
         const T = tileCv.width; tg.fillStyle = '#0d0d12'; tg.fillRect(0, 0, T, T);
         if (rep > 0) {
           const n = 1 + 2 * Math.ceil(rep * 2), s = T / lerp(1, 3, rep), o = T / 2 - s / 2;
-          for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) { const d = Math.max(Math.abs(i), Math.abs(j)); const k = clamp(rep * 3 - d + .5); if (k <= 0) continue; tg.globalAlpha = k; tg.drawImage(pat, o + i * s, o + j * s, s + .5, s + .5); }
-          tg.globalAlpha = 1; tg.strokeStyle = `rgba(39,190,241,${(.7 * Math.sin(Math.PI * rep)).toFixed(3)})`; tg.lineWidth = 2;
+          // one continuous pattern fill, so the repeat is truly seamless (no per-tile edge blending)
+          if (!tpat) tpat = tg.createPattern(pat, 'repeat');
+          tpat.setTransform(new DOMMatrix().translate(o, o).scale(s / pat.naturalWidth)); tg.fillStyle = tpat;
+          const ed = k => Math.round(o + k * s);
+          for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) { const d = Math.max(Math.abs(i), Math.abs(j)); const k = clamp(rep * 3 - d + .5); if (k <= 0) continue; tg.globalAlpha = k; tg.fillRect(ed(i), ed(j), ed(i + 1) - ed(i), ed(j + 1) - ed(j)); }
+          tg.globalAlpha = 1; tg.strokeStyle = `rgba(39,190,241,${(.7 * Math.sin(Math.PI * Math.min(1, rep * 1.15))).toFixed(3)})`; tg.lineWidth = 2;
           for (let k = -2; k <= 3; k++) { tg.beginPath(); tg.moveTo(o + k * s, 0); tg.lineTo(o + k * s, T); tg.moveTo(0, o + k * s); tg.lineTo(T, o + k * s); tg.stroke(); }
         }
       }
