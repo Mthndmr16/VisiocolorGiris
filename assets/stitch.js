@@ -2,18 +2,16 @@
    One long thread is sewn down the whole page as you scroll: a running stitch (on top, under the cloth,
    on top…) with a needle at its head; ahead of the needle the tailor's chalk line shows where it will go.
    The thread changes colour from section to section like a new spool. Behind it, a cutting-mat dot grid;
-   the dots lean toward the pointer like pins to a magnet, and a short loose thread hangs from the pointer.
+   the dots lean toward the pointer like pins to a magnet, and tailor's shears cut the page open behind it.
      VisioStitch.init(canvas, { start: el, colorAt: docY => '#hex' })
      VisioStitch.opacity(v)                                                                        */
 (function (global) {
   'use strict';
   const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const FINE = matchMedia('(pointer: fine)').matches;
-  const MAXW = 4.2, PATS = .3; let snip = 0, lastHead = 0; const pcache = new Map(); const patOf = img => { if (!img.complete || !img.naturalWidth) return null; let p = pcache.get(img); if (!p) { p = g.createPattern(img, 'repeat'); pcache.set(img, p); } return p; };
+  const MAXW = 4.2, PATS = .3; let lastCyc = -1, burst = 0; const BITS = []; const pcache = new Map(); const patOf = img => { if (!img.complete || !img.naturalWidth) return null; let p = pcache.get(img); if (!p) { p = g.createPattern(img, 'repeat'); pcache.set(img, p); } return p; };
   let cv, g, W = 0, H = 0, dpr = 1, opts, PTS = null, CUM = null, y0 = 0, step = 6, head = 0, opac = 1, opacT = 1;
   const ptr = { x: -1e4, y: -1e4, on: false };
-  // loose thread at the pointer: verlet rope
-  const RN = 18, RL = 7; const rope = Array.from({ length: RN }, () => ({ x: -1e4, y: -1e4, px: -1e4, py: -1e4 }));
   function build() {
     dpr = window.VC_MOB ? 1 : Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight;
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); g.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -46,8 +44,17 @@
     // the thread: sewn part up to the needle, chalk line beyond
     const tgt = Math.min(CUM[CUM.length - 1], CUM[idxAt(sy + H * .62)]);
     head += (tgt - head) * (RM ? 1 : .12);
+    // the shears cut in bites: while the blades close, the slit runs from the pivot out to the tips;
+    // while they open again the shears slide forward over the cut, ready for the next bite
+    const SC = window.VC_MOB ? .62 : 1.15, BL = 74 * SC, TH = .58;
+    const cyc = Math.floor(head / BL), u = head / BL - cyc, ez = x => x * x * (3 - 2 * x);
+    let slitEnd, pivotC, theta;
+    if (u < .68) { const k = ez(u / .68); slitEnd = (cyc + k) * BL; pivotC = cyc * BL; theta = TH * (1 - k); }
+    else { const k = ez((u - .68) / .32); slitEnd = (cyc + 1) * BL; pivotC = (cyc + k) * BL; theta = TH * k; }
+    if (cyc !== lastCyc) { if (cyc > lastCyc && lastCyc >= 0) burst = 1; lastCyc = cyc; }
+    const cIdx = c => { let lo = 0, hi2 = CUM.length - 1; while (lo < hi2) { const m = (lo + hi2) >> 1; if (CUM[m] < c) lo = m + 1; else hi2 = m; } return lo; };
     const i0 = idxAt(sy - 40), i1 = idxAt(sy + H + 40);
-    let hi = i0; while (hi < i1 && CUM[hi] < head) hi++;
+    let hi = i0; while (hi < i1 && CUM[hi] < slitEnd) hi++;
     // chalk guide ahead
     g.save(); g.setLineDash([3, 9]); g.strokeStyle = 'rgba(236,231,220,.16)'; g.lineWidth = 1.2; g.beginPath();
     for (let i = Math.max(i0, hi); i <= i1; i++) { const x = PTS[i * 2], y = PTS[i * 2 + 1] - sy; i === Math.max(i0, hi) ? g.moveTo(x, y) : g.lineTo(x, y); }
@@ -59,7 +66,7 @@
       for (let i = i0; i < Math.min(hi, i1); i++) {
         const x = PTS[i * 2], y = PTS[i * 2 + 1] - sy, j = Math.min(CUM.length - 1, i + 1), k = Math.max(0, i - 1);
         let nx = -(PTS[j * 2 + 1] - PTS[k * 2 + 1]), ny = PTS[j * 2] - PTS[k * 2]; const nl = Math.hypot(nx, ny) || 1; nx /= nl; ny /= nl;
-        const age = head - CUM[i], fray = 1 + .22 * Math.sin(i * 1.7) * Math.sin(i * .31), w = Math.min(MAXW, age * .035) * fray;
+        const age = slitEnd - CUM[i], fray = 1 + .22 * Math.sin(i * 1.7) * Math.sin(i * .31), w = Math.min(MAXW, age * .035) * fray;
         L.push(x + nx * w, y + ny * w); R.push(x - nx * w, y - ny * w); segPat.push(opts.patAt ? opts.patAt(PTS[i * 2 + 1]) : null);
       }
       const n = L.length / 2;
@@ -83,46 +90,56 @@
       for (let q = 2; q < n; q += 3) { const s2 = (q * 7919) % 13 / 13; if (s2 < .35) continue; for (const A of [L, R]) { const x = A[q * 2], y = A[q * 2 + 1], dx = A[q * 2 + 2] - A[q * 2 - 2] || 0, dy = A[q * 2 + 3] - A[q * 2 - 1] || 0, d = Math.hypot(dx, dy) || 1, len = 2 + s2 * 4, sg = A === L ? 1 : -1; g.moveTo(x, y); g.lineTo(x - dy / d * len * sg + dx / d * 1.5, y + dx / d * len * sg + dy / d * 1.5); } }
       g.stroke();
     }
-    // the scissors at the head: blades snip open and shut as they travel
-    if (hi > i0 && hi < i1) {
-      const x = PTS[hi * 2], y = PTS[hi * 2 + 1] - sy, j = Math.min(CUM.length - 1, hi + 6), ang = Math.atan2(PTS[j * 2 + 1] - sy - y, PTS[j * 2] - x);
-      snip += Math.abs(head - lastHead) * .045; lastHead = head;
-      const open = .1 + .26 * Math.abs(Math.sin(snip));
-      const col = opts.colorAt(PTS[hi * 2 + 1]);
-      g.save(); g.translate(x, y); g.rotate(ang); g.scale(1.35, 1.35);
-      const blade = (sg) => {
-        g.save(); g.rotate(sg * open);
-        const gr = g.createLinearGradient(0, -4 * sg, 0, 4 * sg); gr.addColorStop(0, '#f7f9fb'); gr.addColorStop(.5, '#a9b1ba'); gr.addColorStop(1, '#5b626b');
-        g.fillStyle = gr; g.beginPath(); g.moveTo(-6, 0); g.lineTo(34, sg * .4); g.quadraticCurveTo(20, sg * 5.5, -4, sg * 5); g.closePath(); g.fill();
-        g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = .6; g.stroke();
-        // handle ring behind the pivot
-        g.strokeStyle = col; g.lineWidth = 3.4; g.beginPath(); g.ellipse(-24, sg * 8, 10, 6.5, sg * .35, 0, 7); g.stroke();
-        g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 1; g.beginPath(); g.ellipse(-22, sg * 7, 9, 6, sg * .35, Math.PI * 1.1, Math.PI * 1.7); g.stroke();
-        g.fillStyle = col; g.beginPath(); g.moveTo(-8, sg * 1); g.lineTo(-14, sg * 4); g.lineTo(-12, sg * 6); g.lineTo(-4, sg * 3); g.fill();
+    // fibres that spring off the cloth each time the blades close
+    const sIdx = Math.min(CUM.length - 1, cIdx(slitEnd));
+    if (burst > 0 && !RM) { burst = 0; const ex = PTS[sIdx * 2], ey = PTS[sIdx * 2 + 1] - sy; for (let q = 0; q < 7; q++) { const a = Math.random() * 6.283; BITS.push({ x: ex, y: ey, vx: Math.cos(a) * (.6 + Math.random() * 1.6), vy: Math.sin(a) * (.6 + Math.random() * 1.2) - 1.2, r: Math.random() * 6.283, vr: (Math.random() - .5) * .3, l: 3 + Math.random() * 6, t: 0, sy }); } }
+    for (let q = BITS.length - 1; q >= 0; q--) { const b = BITS[q]; b.t += 1 / 60; if (b.t > 1.1) { BITS.splice(q, 1); continue; } b.vy += .08; b.x += b.vx; b.y += b.vy; b.r += b.vr;
+      g.save(); g.translate(b.x, b.y - (sy - b.sy)); g.rotate(b.r); g.strokeStyle = `rgba(236,231,220,${(.5 * (1 - b.t / 1.1)).toFixed(3)})`; g.lineWidth = .8; g.beginPath(); g.moveTo(-b.l / 2, 0); g.quadraticCurveTo(0, 1.5, b.l / 2, 0); g.stroke(); g.restore(); }
+    // the tailor's shears at the pivot
+    const pIdx = Math.min(CUM.length - 1, cIdx(pivotC));
+    if (pIdx > i0 && pIdx < i1) {
+      const x = PTS[pIdx * 2], y = PTS[pIdx * 2 + 1] - sy, j = Math.min(CUM.length - 1, pIdx + 8), ang = Math.atan2(PTS[j * 2 + 1] - sy - y, PTS[j * 2] - x);
+      const col = opts.colorAt(PTS[pIdx * 2 + 1]);
+      g.save(); g.translate(x, y); g.rotate(ang); g.scale(SC, SC);
+      const L = 74;
+      const blade = (sg, under) => {
+        g.save(); g.rotate(sg * theta * .5);
+        // body: polished flat face, darker for the blade underneath
+        const gr = g.createLinearGradient(0, 0, 0, sg * 9);
+        if (under) { gr.addColorStop(0, '#7d858e'); gr.addColorStop(.5, '#9aa2ab'); gr.addColorStop(1, '#4b5159'); }
+        else { gr.addColorStop(0, '#c9cfd6'); gr.addColorStop(.35, '#f4f6f8'); gr.addColorStop(.7, '#aab2bb'); gr.addColorStop(1, '#6c747d'); }
+        g.fillStyle = gr; g.beginPath(); g.moveTo(-10, 0); g.lineTo(L - 4, 0); g.quadraticCurveTo(L + 1, sg * .6, L - 2, sg * 2.2);
+        g.bezierCurveTo(L * .62, sg * 6.5, L * .25, sg * 9, -2, sg * 9.5); g.quadraticCurveTo(-10, sg * 8, -12, sg * 3); g.closePath(); g.fill();
+        // bevelled cutting edge: a darker strip, then a bright hone line right at the edge
+        const bv = g.createLinearGradient(0, 0, 0, sg * 2.6); bv.addColorStop(0, under ? '#c3c9cf' : '#ffffff'); bv.addColorStop(.35, '#8e969f'); bv.addColorStop(1, 'rgba(90,96,104,0)');
+        g.fillStyle = bv; g.beginPath(); g.moveTo(-6, 0); g.lineTo(L - 4, 0); g.lineTo(L - 6, sg * 1.4); g.lineTo(-6, sg * 2.6); g.closePath(); g.fill();
+        // a moving glint along the spine
+        g.strokeStyle = `rgba(255,255,255,${under ? .18 : .55})`; g.lineWidth = .9; g.beginPath(); g.moveTo(2, sg * 7.6); g.bezierCurveTo(L * .3, sg * 7, L * .6, sg * 4.6, L - 6, sg * 1.6); g.stroke();
+        g.strokeStyle = 'rgba(0,0,0,.45)'; g.lineWidth = .7; g.beginPath(); g.moveTo(-10, 0); g.lineTo(L - 4, 0); g.quadraticCurveTo(L + 1, sg * .6, L - 2, sg * 2.2); g.bezierCurveTo(L * .62, sg * 6.5, L * .25, sg * 9, -2, sg * 9.5); g.stroke();
+        // offset handle: a shank bending away from the cloth, then a moulded finger loop
+        const big = sg > 0, cx = big ? -44 : -40, cy = sg * (big ? 15 : 13), rx = big ? 20 : 15, ry = big ? 11 : 9;
+        const hg = g.createLinearGradient(0, sg * 4, 0, sg * 26); hg.addColorStop(0, col); hg.addColorStop(1, '#14151a');
+        g.fillStyle = hg; g.beginPath(); g.moveTo(-8, sg * 2); g.quadraticCurveTo(-18, sg * 3, -26, sg * (big ? 8 : 7)); g.lineTo(-24, sg * (big ? 13 : 11)); g.quadraticCurveTo(-16, sg * 9, -6, sg * 8); g.closePath(); g.fill();
+        g.lineWidth = 6; g.strokeStyle = hg; g.beginPath(); g.ellipse(cx, cy, rx, ry, sg * .18, 0, 6.2832); g.stroke();
+        g.lineWidth = 1.1; g.strokeStyle = 'rgba(255,255,255,.35)'; g.beginPath(); g.ellipse(cx, cy, rx + 2, ry + 2, sg * .18, Math.PI * (big ? 1.05 : 1.15), Math.PI * 1.65); g.stroke();
+        g.strokeStyle = 'rgba(0,0,0,.5)'; g.beginPath(); g.ellipse(cx, cy, rx - 3, ry - 3, sg * .18, 0, 6.2832); g.stroke();
         g.restore();
       };
-      g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = 10; g.shadowOffsetY = 4;
-      blade(1); blade(-1);
-      g.shadowColor = 'transparent';
-      g.fillStyle = '#d7dce2'; g.beginPath(); g.arc(0, 0, 2.6, 0, 7); g.fill(); g.fillStyle = '#4d545c'; g.beginPath(); g.arc(0, 0, 1.1, 0, 7); g.fill();
+      g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = 14; g.shadowOffsetX = 5; g.shadowOffsetY = 9;
+      blade(1, true); blade(-1, false);
+      g.shadowColor = 'transparent'; g.shadowBlur = 0; g.shadowOffsetX = g.shadowOffsetY = 0;
+      // the pivot screw
+      const sc = g.createRadialGradient(-1.2, -1.2, .3, 0, 0, 5); sc.addColorStop(0, '#ffffff'); sc.addColorStop(.5, '#b9c0c8'); sc.addColorStop(1, '#4d545c');
+      g.fillStyle = sc; g.beginPath(); g.arc(0, 0, 4.6, 0, 6.2832); g.fill();
+      g.strokeStyle = '#3a4047'; g.lineWidth = 1.1; g.beginPath(); g.moveTo(-2.6, 1.2); g.lineTo(2.6, -1.2); g.stroke();
       g.restore();
-    }
-    // loose thread at the pointer
-    if (FINE && ptr.on && !RM) {
-      rope[0].x = ptr.x + 8; rope[0].y = ptr.y + 10;
-      for (let i = 1; i < RN; i++) { const p = rope[i], vx = (p.x - p.px) * .96, vy = (p.y - p.py) * .96; p.px = p.x; p.py = p.y; p.x += vx; p.y += vy + .45; }
-      for (let k = 0; k < 6; k++) for (let i = 1; i < RN; i++) { const a = rope[i - 1], b = rope[i], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1, m = (d - RL) / d; if (i === 1) { b.x -= dx * m; b.y -= dy * m; } else { a.x += dx * m * .5; a.y += dy * m * .5; b.x -= dx * m * .5; b.y -= dy * m * .5; } }
-      rope[0].x = ptr.x + 8; rope[0].y = ptr.y + 10;
-      g.strokeStyle = opts.colorAt(sy + ptr.y); g.lineWidth = 1.6; g.beginPath(); g.moveTo(rope[0].x, rope[0].y);
-      for (let i = 1; i < RN - 1; i++) { const mx = (rope[i].x + rope[i + 1].x) / 2, my = (rope[i].y + rope[i + 1].y) / 2; g.quadraticCurveTo(rope[i].x, rope[i].y, mx, my); }
-      g.stroke(); const e = rope[RN - 1]; g.fillStyle = g.strokeStyle; g.beginPath(); g.arc(e.x, e.y, 2.2, 0, 7); g.fill();
     }
   }
   function init(canvas, o) {
     cv = canvas; g = cv.getContext('2d'); opts = o;
     build(); addEventListener('resize', build); addEventListener('load', build); setTimeout(build, 1500);
     if (FINE) {
-      addEventListener('pointermove', e => { if (!ptr.on) rope.forEach(p => { p.x = p.px = e.clientX + 8; p.y = p.py = e.clientY + 10; }); ptr.x = e.clientX; ptr.y = e.clientY; ptr.on = true; }, { passive: true });
+      addEventListener('pointermove', e => { ptr.x = e.clientX; ptr.y = e.clientY; ptr.on = true; }, { passive: true });
       document.addEventListener('pointerleave', () => { ptr.on = false; });
     }
     requestAnimationFrame(frame);
