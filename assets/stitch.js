@@ -9,7 +9,7 @@
   'use strict';
   const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const FINE = matchMedia('(pointer: fine)').matches;
-  const MAXW = 4.2, PATS = .3; let snip = 0, lastHead = 0, burst = 0; const BITS = []; const pcache = new Map(); const patOf = img => { if (!img.complete || !img.naturalWidth) return null; let p = pcache.get(img); if (!p) { p = g.createPattern(img, 'repeat'); pcache.set(img, p); } return p; };
+  const MAXW = 4.2, PATS = .3; let snip = 0, lastHead = 0, burst = 0, angS = 0; const BITS = []; const pcache = new Map(); const patOf = img => { if (!img.complete || !img.naturalWidth) return null; let p = pcache.get(img); if (!p) { p = g.createPattern(img, 'repeat'); pcache.set(img, p); } return p; };
   let cv, g, W = 0, H = 0, dpr = 1, opts, PTS = null, CUM = null, y0 = 0, step = 6, head = 0, opac = 1, opacT = 1;
   const ptr = { x: -1e4, y: -1e4, on: false };
   function build() {
@@ -43,12 +43,12 @@
     }
     // the thread: sewn part up to the needle, chalk line beyond
     const tgt = Math.min(CUM[CUM.length - 1], CUM[idxAt(sy + H * .62)]);
-    head += (tgt - head) * (RM ? 1 : .12);
+    head += (tgt - head) * (RM ? 1 : .07);
     // smooth, continuous cut: the blades snip open and shut as the shears travel with the scroll
     const SC = window.VC_MOB ? .62 : 1.1;
-    const dh = head - lastHead; lastHead = head; const ps = snip; snip += Math.abs(dh) * .045;
-    if (Math.floor(snip / Math.PI) !== Math.floor(ps / Math.PI)) burst = 1;
-    const theta = 2 * (.08 + .24 * Math.abs(Math.sin(snip))), slitEnd = head, pivotC = head;
+    const dh = head - lastHead; lastHead = head; const ps = snip; snip += Math.min(.12, Math.abs(dh) * .022);
+    if (Math.floor(snip / Math.PI + .5) !== Math.floor(ps / Math.PI + .5)) burst = 1;
+    const theta = 2 * (.1 + .17 * (.5 - .5 * Math.cos(snip * 2))), slitEnd = head, pivotC = head;
     const cIdx = c => { let lo = 0, hi2 = CUM.length - 1; while (lo < hi2) { const m = (lo + hi2) >> 1; if (CUM[m] < c) lo = m + 1; else hi2 = m; } return lo; };
     const i0 = idxAt(sy - 40), i1 = idxAt(sy + H + 40);
     let hi = i0; while (hi < i1 && CUM[hi] < slitEnd) hi++;
@@ -95,7 +95,8 @@
     // the tailor's shears at the pivot
     const pIdx = Math.min(CUM.length - 1, cIdx(pivotC));
     if (pIdx > i0 && pIdx < i1) {
-      const x = PTS[pIdx * 2], y = PTS[pIdx * 2 + 1] - sy, j = Math.min(CUM.length - 1, pIdx + 8), ang = Math.atan2(PTS[j * 2 + 1] - sy - y, PTS[j * 2] - x);
+      const x = PTS[pIdx * 2], y = PTS[pIdx * 2 + 1] - sy, j = Math.min(CUM.length - 1, pIdx + 14), k0 = Math.max(0, pIdx - 6), ang0 = Math.atan2(PTS[j * 2 + 1] - PTS[k0 * 2 + 1], PTS[j * 2] - PTS[k0 * 2]);
+      let da = ang0 - angS; da = Math.atan2(Math.sin(da), Math.cos(da)); angS += da * (RM ? 1 : .1); const ang = angS;
       const col = opts.colorAt(PTS[pIdx * 2 + 1]);
       g.save(); g.translate(x, y); g.rotate(ang); g.scale(SC, SC);
       const L = 74;
