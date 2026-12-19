@@ -24,6 +24,8 @@ void main(){
   float t = dot(-e, n0) / dn; vec3 P = e + dir * t;
   vec2 q = vec2(dot(P, R * vec3(1, 0, 0)), dot(P, R * vec3(0, 1, 0)));
   vec2 c = q / uTile + vec2(.5, .5 - uFly);
+  // gradients of the continuous coordinate: sampling with these keeps the mip level steady across tile edges (no seam lines)
+  vec2 gx = dFdx(c), gy = dFdy(c);
   vec2 cell = floor(c);
   // half-drop: every other column slides half a repeat
   float odd = mod(cell.x, 2.); c.y += odd * .5 * uOff; cell = floor(c);
@@ -36,7 +38,8 @@ void main(){
   float fog = exp(-max(0., t - f * uDist) / (f * 7.));
   if (!inside) { float dots = step(.94, fract(c.x * 4.)) * step(.94, fract(c.y * 4.)) * .06; o = vec4(bg + dots * fog, 1.); return; }
   bool raw = gl_FragCoord.x < uSplit * uRes.x && uCmp > .5;
-  vec3 col = raw ? texture(uRaw, vec2(g.x, 1. - g.y)).rgb : texture(uTex, vec2(g.x, 1. - g.y)).rgb;
+  vec2 tg = vec2(g.x, 1. - g.y), dgx = vec2(gx.x, -gx.y) / max(pop, .001), dgy = vec2(gy.x, -gy.y) / max(pop, .001);
+  vec3 col = raw ? textureGrad(uRaw, tg, dgx, dgy).rgb : textureGrad(uTex, tg, dgx, dgy).rgb;
   col = pow(col, vec3(2.2));
   // soft studio light across the cloth, a little sheen that travels
   float sheen = pow(max(0., 1. - abs(q.x / uTile * .35 + q.y / uTile * .2 - sin(uT * .4) * 2.)), 6.) * .18;
@@ -59,10 +62,10 @@ void main(){
     const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
     const l = gl.getAttribLocation(P, 'p'); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, 2, gl.FLOAT, false, 0, 0);
     const U = {}; ['uRes', 'uT', 'uTilt', 'uYaw', 'uDist', 'uTiles', 'uSeam', 'uSplit', 'uOff', 'uFly', 'uTile', 'uCmp', 'uTex', 'uRaw'].forEach(k => U[k] = gl.getUniformLocation(P, k));
-    const mk = (src, unit) => { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src); gl.generateMipmap(gl.TEXTURE_2D);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    const mk = (src, unit, wrap) => { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src); gl.generateMipmap(gl.TEXTURE_2D);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, wrap ? gl.REPEAT : gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, wrap ? gl.REPEAT : gl.CLAMP_TO_EDGE);
       const an = gl.getExtension('EXT_texture_filter_anisotropic'); if (an) gl.texParameterf(gl.TEXTURE_2D, an.TEXTURE_MAX_ANISOTROPY_EXT, 12); return t; };
-    mk(img, 0); mk(raw, 1);
+    mk(img, 0, true); mk(raw, 1, false);
     gl.uniform1i(U.uTex, 0); gl.uniform1i(U.uRaw, 1);
     return {
       draw(s) {

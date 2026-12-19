@@ -46,13 +46,15 @@
       ['Bir de daha pastel bir renk yolu dene.', 'Pastel renk yolu kuruldu; varyant olarak kaydedildi.'],
       ['Raportu göster, üçe üç.', 'Rapor 3 × 3 döşendi: ek yeri yok.']
     ];
-    loadImg('patterns/gen/liberty.webp').then(img => {
+    loadImg('patterns/gen/as_ditsy.webp').then(img => {
       m = ratioMap(img, 6, S); const base = m.q.pal.map(c => c.slice()), cover = m.q.cover, ground = cover.indexOf(Math.max(...cover));
       const p1 = base.map((c, i) => i === ground ? hex2('#1E2A4A') : c.slice());
       const warm = ['#EBC9C3', '#C08C8E', '#D4AF6A', '#E8D3A2', '#B78A4A'].map(hex2); let w = 0;
       const p2 = p1.map((c, i) => i === ground ? c : warm[(w++) % warm.length]);
-      const pastel = ['#9FD0BE', '#EFB49F', '#C3A6DE', '#EDD593', '#E59BAF'].map(hex2); let q = 0;
-      const p3 = base.map((c, i) => i === ground ? hex2('#8C9FC2') : pastel[(q++) % pastel.length]);
+      // a soft, tonal pastel colourway: warm oat ground, muted sage / peach / lavender / powder blue, the darkest channel kept as a deep sage line
+      const lum = c => .3 * c[0] + .59 * c[1] + .11 * c[2], order = base.map((c, i) => i).filter(i => i !== ground).sort((x, y) => lum(base[x]) - lum(base[y]));
+      const pastel = ['#6F7F6C', '#9FB7C9', '#C5B6D9', '#E9B9AE', '#B7CBB2', '#E8D9A8'].map(hex2);
+      const p3 = base.map(c => c.slice()); p3[ground] = hex2('#DCCFBE'); order.forEach((ci, n) => { p3[ci] = pastel[Math.min(n, pastel.length - 1)]; });
       pals = [base, p1, p2, p3, p3];
       frames = pals.map(p => { const c = document.createElement('canvas'); c.width = c.height = S; const cg = c.getContext('2d'); cg.putImageData(recolour(m, p, cg.createImageData(S, S)), 0, 0); return c; });
       log.innerHTML = CMDS.map(([u, a], i) => `<li data-i="${i}"><p class="u"><i></i>${u}</p><p class="a mono">✦ ${a}</p></li>`).join('');
@@ -219,10 +221,11 @@
   const KC = (() => {
     const sec = $('#kartela'); if (!sec) return null;
     const card = $('.kc-card', sec), deck = $('.kc-deck', sec), phone = $('.kc-phone', sec), steps = $$('.kc-steps li', sec);
-    $('.kc-sw', sec).style.backgroundImage = 'url(patterns/gen/ottoman.webp)';
-    $('.kc-chips', sec).innerHTML = ['#141B3A', '#26315E', '#9A7838', '#C9A45A', '#E3CB8D', '#F3E7C4'].map(h => `<i style="background:${h}" title="${h}"></i>`).join('');
-    const DK = ['peacock', 'liberty', 'ikat', 'kimono', 'jungle', 'paisley'];
-    deck.innerHTML = DK.map((k, i) => `<div class="kc-dc" style="--i:${i};background-image:url(patterns/gen/${k}.webp)"><span class="mono">VC-2027-0${410 + i * 3}</span></div>`).join('');
+    $('.kc-sw', sec).style.backgroundImage = 'url(patterns/gen/kc_pat.webp)';
+    $('.kc-chips', sec).innerHTML = ['#6E9483', '#A8C0AB', '#E8907A', '#F1C2B3', '#8C7A63', '#F6F0E2'].map(h => `<i style="background:${h}" title="${h}"></i>`).join('');
+    // the deck is the same design in its other colourways — a kartela is one pattern in many colours
+    const DK = ['hue-rotate(150deg) saturate(1.2)', 'hue-rotate(-40deg) saturate(1.1)', 'hue-rotate(200deg) brightness(.85)', 'hue-rotate(80deg)', 'grayscale(1) sepia(.5) brightness(.9)', 'hue-rotate(260deg) saturate(1.3)'];
+    deck.innerHTML = DK.map((f, i) => `<div class="kc-dc" style="--i:${i}"><i class="kc-dci" style="background-image:url(patterns/gen/kc_pat.webp);filter:${f}"></i><span class="mono">VC-2027-0${410 + i * 3}</span></div>`).join('');
     // QR codes (real, scannable)
     if (window.qrcode) { const q = qrcode(0, 'M'); q.addData('https://visiocolor.com/k/VC-2027-0427'); q.make(); const n = q.getModuleCount();
       [['.kc-qr', '#0b0b0e', '#f4f0e8'], ['.kc-qr-s', '#1b1915', '#f4f0e8']].forEach(([s, fg, bg]) => { const c = $(s, sec), g = c.getContext('2d'), W = c.width, m = W / (n + 4); g.fillStyle = bg; g.fillRect(0, 0, W, W); g.fillStyle = fg; for (let r = 0; r < n; r++) for (let cc = 0; cc < n; cc++) if (q.isDark(r, cc)) g.fillRect(Math.floor((cc + 2) * m), Math.floor((r + 2) * m), Math.ceil(m), Math.ceil(m)); }); }
@@ -243,7 +246,7 @@
     const sec = $('#jakar'); if (!sec || !window.VisioJacquard) return null;
     const cv = $('.jq-cv', sec), badge = $('.jq-badge', sec), steps = $$('.jq-steps li', sec);
     const N = 120; let J = null, riskN = 0, maxF = 0; const ss5 = x => x * x * x * (x * (x * 6 - 15) + 10);
-    loadImg('patterns/gen/ottoman.webp').then(img => {
+    loadImg('patterns/gen/jq_pat.webp').then(img => {
       const c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(img, 0, 0, N, N);
       const d = g.getImageData(0, 0, N, N).data, M = new Uint8Array(N * N), LIFT = new Uint8Array(N * N), RISK = new Uint8Array(N * N), TIE = new Uint8Array(N * N);
       for (let k = 0; k < N * N; k++) M[k] = (.3 * d[k * 4] + .59 * d[k * 4 + 1] + .11 * d[k * 4 + 2]) > 92 ? 1 : 0;

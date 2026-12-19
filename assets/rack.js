@@ -4,11 +4,11 @@
 (function (global) {
   'use strict';
   const FABRICS = [
-    { n: 'İpek saten', d: 'Tavuskuşu · 19 momme', img: 'patterns/gen/peacock.webp', rep: 1.1, gloss: 70, spec: .55, sheen: .35, velvet: 0, bend: .5, metal: 0, th: 120 },
-    { n: 'Brokar', d: 'Lale & karanfil · varak', img: 'patterns/gen/ottoman.webp', rep: 1.1, gloss: 40, spec: .45, sheen: .1, velvet: 0, bend: 1, metal: .8, th: 80 },
-    { n: 'Kadife', d: 'Kaşmir şal · hav yüzlü', img: 'patterns/gen/paisley.webp', rep: 1.15, gloss: 8, spec: .05, sheen: 0, velvet: 1, bend: .7, metal: 0, th: 90 },
-    { n: 'Keten', d: 'Shibori indigo · tok tutum', img: 'patterns/gen/shibori.webp', rep: 1, gloss: 10, spec: .06, sheen: .02, velvet: 0, bend: 1.4, metal: 0, th: 36 },
-    { n: 'Şifon', d: 'Leopar · hafif, akışkan', img: 'patterns/gen/leopard.webp', rep: 1.2, gloss: 30, spec: .25, sheen: .25, velvet: 0, bend: .25, metal: 0, th: 140 }
+    { n: 'İpek saten', d: 'Çivit shibori · 19 momme', img: 'patterns/gen/shibori.webp', rep: 1.1, gloss: 70, spec: .55, sheen: .35, velvet: 0, bend: .5, metal: 0, th: 120 },
+    { n: 'Brokar', d: 'Bulut & turna · varak', img: 'patterns/gen/rk_4.webp', rep: 1.1, gloss: 40, spec: .45, sheen: .1, velvet: 0, bend: 1, metal: .8, th: 80 },
+    { n: 'Kadife', d: 'Barok kıvrım · hav yüzlü', img: 'patterns/gen/rk_1.webp', rep: 1.15, gloss: 8, spec: .05, sheen: 0, velvet: 1, bend: .7, metal: 0, th: 90 },
+    { n: 'Keten', d: 'Çilekli pötikare · tok tutum', img: 'patterns/gen/rk_2.webp', rep: 1, gloss: 10, spec: .06, sheen: .02, velvet: 0, bend: 1.4, metal: 0, th: 36 },
+    { n: 'Şifon', d: 'Fırça zebra · hafif, akışkan', img: 'patterns/gen/rk_3.webp', rep: 1.2, gloss: 30, spec: .25, sheen: .25, velvet: 0, bend: .25, metal: 0, th: 140 }
   ];
   const NX = 15, NY = 28, CW = .92, CH = 1.8, BAR = .3, RAILY = 1.35;
 

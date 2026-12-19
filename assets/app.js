@@ -122,7 +122,7 @@
   try { loom = VisioLoom.create(canvas); if (loom) drape = VisioDrape.create(loom); } catch (e) { console.warn(e); }
   if (!loom) { canvas.hidden = true; $('.loom-fallback').hidden = false; }
   const N = 256, REP = 2, K = 7;
-  loadImg(P('ottoman').src).then(img => {
+  loadImg(P('st_damask', 'ottoman').src).then(img => {
     let Q; try { Q = VisioLoom.quantize(img, K, 512); } catch (e) { console.warn('desen okunamadı (sunucu ile açın)', e); return; }
     ways = WAYS.map(([n, p]) => [n, p || Q.pal]);
     if (loom) loom.setPattern(Q, img);
@@ -295,7 +295,7 @@
   // ══════════ 3. REPEAT: one camera move from a tile to the bolt ══════════
   const rep = $('#raport'), r3cv = $('.r3-cv'), r3Steps = $$('.r3-steps li', rep), r3Cmp = $('.r3-cmp', rep);
   let r3 = null, r3split = .5, r3user = false, r3drag = false;
-  loadImg(P('ebru', 'kimono').src).then(img => {
+  loadImg(P('rp_flow', 'ebru').src).then(img => {
     const c = document.createElement('canvas'); c.width = c.height = 1024; const g = c.getContext('2d');
     // the artwork before it was made seamless: a plain crop whose edges do not meet, with the uneven light of an unprocessed source
     g.drawImage(img, 170, 110, 700, 700, 0, 0, 1024, 1024);
@@ -322,7 +322,7 @@
       yaw: lerp(0, -.55, fl) + .42 * orbit * fl - .1 * cmpK + .03 * Math.sin(now / 1600) * (1 - a),
       dist: lerp(1, 2.6, a) + .35 * fl - .25 * cmpK,
       tiles: lerp(.62, 9, a) + fl * 40,
-      seam: seg(q, .14, .26) * (1 - cmpK) * .9 + off * .6,
+      seam: seg(q, .1, .2) * (1 - ss(seg(q, .22, .3))) * .7 + off * .22,   // the seam light only while the repeats pop in, then the cloth is left clean
       split: r3user ? r3split : lerp(0, .5, cmpK), off, fly: RP.fly, tile: .42, cmp: cmpK > .002 ? 1 : 0 };
     if (!r3user) r3split = st.split;
     r3.draw(st);
@@ -436,7 +436,7 @@
     const prevC = mk(), nextC = mk(), maskC = mk(), mg = maskC.getContext('2d');
     const im = g.createImageData(S, S);
     const paint = (pal, c) => { recolour(m, pal, im); c.getContext('2d').putImageData(im, 0, 0); };
-    loadImg(P('kimono').src).then(img => {
+    loadImg(P('kk_pat', 'kimono').src).then(img => {
       const t = document.createElement('canvas'); t.width = t.height = S; const tg = t.getContext('2d'); tg.imageSmoothingQuality = 'high';
       for (let y = 0; y < 2; y++) for (let x = 0; x < 2; x++) tg.drawImage(img, x * S / 2, y * S / 2, S / 2, S / 2);
       m = ratioMap(t, K, S); base = m.q.pal.map(c => c.slice()); cur = base.map(c => c.slice());
@@ -559,7 +559,7 @@
   uSteps.innerHTML = STG.slice(1).map(([n, d, k], i) => `<li><b class="mono">${String(i + 1).padStart(2, '0')}</b><span><strong>${n}</strong><small>${d}</small></span><em class="mono">${k}</em><i></i></li>`).join('');
   const uLi = $$('li', uSteps);
   let UP = null, uMouse = null, uProofDone = false;
-  loadImg(P('peacock').src2 || P('peacock').src).then(async img => {
+  loadImg(P('up_pat', 'peacock').src).then(async img => {
     const mk = (n) => { const c = document.createElement('canvas'); c.width = c.height = n; return c; };
     const a0 = mk(150), ag = a0.getContext('2d'); ag.drawImage(img, 0, 0, 150, 150);
     ag.globalCompositeOperation = 'multiply'; ag.fillStyle = 'rgb(236,214,170)'; ag.fillRect(0, 0, 150, 150); ag.globalCompositeOperation = 'source-over';
@@ -627,7 +627,7 @@
   // ══════════ 4b. VARIANT EDITOR + LIVE 3D ══════════
   let ed = null;
   const live3d = $('#canli');
-  new IntersectionObserver(es => { if (es[0].isIntersecting && !ed && window.VisioEditor3D) { try { ed = VisioEditor3D.create($('.ed'), { pats: ['bauhaus', 'shibori', 'leopard', 'paisley', 'jungle'].map(k => P(k)), kartela: KARTELA, recolour, ratioMap, toHex, kartelaName }); } catch (e) { console.warn('editor', e); } } }, { rootMargin: '120% 0px' }).observe(live3d);
+  new IntersectionObserver(es => { if (es[0].isIntersecting && !ed && window.VisioEditor3D) { try { ed = VisioEditor3D.create($('.ed'), { pats: ['ed_cute1', 'ed_cute2', 'ed_cute3'].map(k => P(k)), kartela: KARTELA, recolour, ratioMap, toHex, kartelaName }); } catch (e) { console.warn('editor', e); } } }, { rootMargin: '120% 0px' }).observe(live3d);
 
   // ══════════ 8b. FABRIC STUDIO ══════════
   let fab = null;
@@ -638,11 +638,11 @@
   // ══════════ 9. LOOKBOOK ══════════
   const look = $('#manken'), lkTrack = $('.lk-track'), lkF = $('.lk-f');
   const LOOK = [
-    ['m_ottoman_elbise', 'k', 'Kolsuz midi elbise', 'ottoman'], ['m_jungle_gomlek', 'e', 'Kısa kollu resort gömlek', 'jungle'], ['m_peacock_bluz', 'k', 'İpek saten fiyonklu bluz', 'peacock'],
+    ['m_jungle_gomlek', 'e', 'Kısa kollu resort gömlek', 'jungle'], ['m_peacock_bluz', 'k', 'İpek saten fiyonklu bluz', 'peacock'],
     ['m_paisley_gomlek', 'e', 'Uzun kollu klasik gömlek', 'paisley'], ['m_liberty_maxi', 'k', 'Kat kat maxi elbise', 'liberty'], ['m_kimono_ceket', 'e', 'Oversize kimono ceket', 'kimono'],
     ['m_leopard_slip', 'k', 'İpek slip elbise', 'leopard'], ['m_ebru_trenc', 'k', 'Kemerli trençkot', 'ebru'], ['m_bauhaus_tisort', 'e', 'Oversize tişört', 'bauhaus']
   ];
-  lkTrack.innerHTML = `<article class="lk-intro"><p class="mono">Nasıl üretildi</p><div class="lk-flow"><span><img src="${P('ottoman').src}" alt=""><b>Kaynak desen</b></span><i>+</i><span class="lk-mq"><svg viewBox="0 0 40 80"><circle cx="20" cy="9" r="7"/><path d="M11 20h18l4 26-6 2-1 30h-12l-1-30-6-2z"/></svg><b>Hedef manken</b></span><i>→</i><span><img src="visuals/manken/f_ottoman_elbise.webp" alt=""><b>Giydirilmiş ürün</b></span></div><p>AI Asistan Stüdyosu'nda “Desen Üret → Mankene Giydir” akışı: deseni seçin, mankeni ve kıyafeti tarif edin; desen gerçek ölçeğiyle kumaşa oturur.</p></article>` +
+  lkTrack.innerHTML = `<article class="lk-intro"><p class="mono">Nasıl üretildi</p><div class="lk-flow"><span><img src="${P('peacock').src}" alt=""><b>Kaynak desen</b></span><i>+</i><span class="lk-mq"><svg viewBox="0 0 40 80"><circle cx="20" cy="9" r="7"/><path d="M11 20h18l4 26-6 2-1 30h-12l-1-30-6-2z"/></svg><b>Hedef manken</b></span><i>→</i><span><img src="visuals/manken/f_ottoman_elbise.webp" alt=""><b>Giydirilmiş ürün</b></span></div><p>AI Asistan Stüdyosu'nda “Desen Üret → Mankene Giydir” akışı: deseni seçin, mankeni ve kıyafeti tarif edin; desen gerçek ölçeğiyle kumaşa oturur.</p></article>` +
     LOOK.map(([f, g, n, pk], i) => `<figure class="lk-card" data-g="${g}" style="--i:${i}"><div class="lk-img"><img src="visuals/manken/${f.replace('m_', 'f_')}.webp" alt="${g === 'k' ? 'Kadın' : 'Erkek'} manken: ${n}, ${P(pk).t} deseni" loading="lazy" decoding="async"><span class="lk-sw" style="background-image:url(${P(pk).src})"></span></div><figcaption><span class="mono">${g === 'k' ? 'Kadın' : 'Erkek'} · ${String(i + 1).padStart(2, '0')}</span><b>${n}</b><small>${P(pk).t} · ${P(pk).style}</small></figcaption></figure>`).join('');
   $('.lk-all').textContent = String(LOOK.length).padStart(2, '0');
   let lkMax = 0;
@@ -661,7 +661,7 @@
   const ps = $('#urunstudyo'), psFrame = $('.ps-frame'), psBg = $('.ps-bg'), psOrig = $('.ps-orig'), psCut = $('.ps-cut'), psSizes = $('.ps-sizes'), psScenes = $('.ps-scenes'), psSize = $('.ps-size'), psSteps = $$('.ps-steps li', ps), psFx = $('.ps-fx'), pfx = psFx.getContext('2d');
   psOrig.src = 'visuals/manken/f_toile_elbise.webp'; psCut.src = 'visuals/manken/cut_toile_elbise_f.webp';
   const SIZES = [['1:1', 'IG Kare', 1080, 1080], ['4:5', 'IG Dikey', 1080, 1350], ['9:16', 'Reels', 1080, 1920], ['16:9', 'Banner', 1920, 1080], ['2:3', 'Moda', 1200, 1800], ['4:3', 'Katalog', 1600, 1200]];
-  const SCENES = [['Krem stüdyo', 'radial-gradient(70% 60% at 50% 40%, #f4ede2, #d8cbb6)'], ['Gece mavisi', 'radial-gradient(70% 60% at 50% 35%, #2d3f6e, #0f1730)'], ['Terrakota', 'linear-gradient(160deg, #d9825b, #8e3f24)'], ['Desen fon', `url(${P('ottoman').src}) center / 40% `]];
+  const SCENES = [['Krem stüdyo', 'radial-gradient(70% 60% at 50% 40%, #f4ede2, #d8cbb6)'], ['Gece mavisi', 'radial-gradient(70% 60% at 50% 35%, #2d3f6e, #0f1730)'], ['Terrakota', 'linear-gradient(160deg, #d9825b, #8e3f24)'], ['Desen fon', `url(${P('ps_bg', 'ottoman').src}) center / 40% `]];
   psSizes.innerHTML = SIZES.map(([r, n, w, h], i) => `<button data-i="${i}"><i style="aspect-ratio:${w}/${h}"></i><b>${r}</b><small>${n}</small></button>`).join('');
   psBg.innerHTML = SCENES.map(([n, bg], i) => `<i class="ps-sc" style="background:${bg}"></i>`).join(''); const psSc = $$('.ps-sc', psBg);
   psScenes.innerHTML = SCENES.map(([n, bg], i) => `<button data-i="${i}" style="background:${bg}" title="${n}"><span>${n}</span></button>`).join('');
@@ -812,9 +812,11 @@
   // ══════════ main loop ══════════
   const SECY = () => SECS.map(s => [s.offsetTop, PILC[+s.dataset.pil]]);
   let secY = SECY(); addEventListener('load', () => { secY = SECY(); }); addEventListener('resize', () => { secY = SECY(); });
-  const CUTP = ['peacock', 'ebru', 'liberty', 'ottoman', 'kimono', 'paisley', 'jungle', 'toile', 'wax', 'ikat', 'leopard', 'bauhaus', 'shibori'].map(k => { const i = new Image(); i.src = P(k).src; return i; });
-  const SECP = () => SECS.map((s, i) => [s.offsetTop, CUTP[i % CUTP.length]]); let secP = SECP(); addEventListener('load', () => { secP = SECP(); }); addEventListener('resize', () => { secP = SECP(); });
-  if (window.VisioStitch) try { VisioStitch.init($('.stitchbg'), { start: $('#desen'), colorAt: y => { let c = PILC[1]; for (const [t, col] of secY) if (y >= t) c = col; return c; }, patAt: y => { let c = CUTP[0]; for (const [t, im] of secP) if (y >= t) c = im; return c; } }); } catch (e) { console.warn('stitch', e); }
+  // the cloth inside the scissors' cut is the pattern of the section it runs through, so no pattern shows up twice
+  const SECPAT = { hikaye: 'st_damask', desen: 'g_iznik', benzer: 'bz_src', cikar: 'ottoman', raport: 'rp_flow', varyant: 'ikat', canli: 'ed_cute1', asistan: 'as_ditsy', ayrim: 'wax', mutfak: 'kk_pat', kartela: 'kc_pat', netlik: 'up_pat', jakar: 'jq_pat', aski: 'shibori', kumas: 'fb_1', manken: 'peacock', urunstudyo: 'toile' };
+  const CUTI = {}; const cutImg = k => CUTI[k] || (CUTI[k] = Object.assign(new Image(), { src: P(k).src }));
+  const SECP = () => { let last = 'st_damask'; return SECS.map(s => { if (SECPAT[s.id]) last = SECPAT[s.id]; return [s.offsetTop, cutImg(last)]; }); }; let secP = SECP(); addEventListener('load', () => { secP = SECP(); }); addEventListener('resize', () => { secP = SECP(); });
+  if (window.VisioStitch) try { VisioStitch.init($('.stitchbg'), { start: $('#desen'), colorAt: y => { let c = PILC[1]; for (const [t, col] of secY) if (y >= t) c = col; return c; }, patAt: y => { let c = cutImg('st_damask'); for (const [t, im] of secP) if (y >= t) c = im; return c; } }); } catch (e) { console.warn('stitch', e); }
   let lastY = scrollY;
   function frame(now) {
     if (lenis) lenis.raf(now);
