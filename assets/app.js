@@ -304,18 +304,30 @@
   r3Cmp.addEventListener('pointerdown', e => { r3drag = true; r3Cmp.setPointerCapture(e.pointerId); r3move(e); });
   r3Cmp.addEventListener('pointermove', e => { if (r3drag) r3move(e); });
   r3Cmp.addEventListener('pointerup', () => { r3drag = false; });
+  const RP = { sp: -1, fly: 0, t: 0 };
   function repFrame(p, now) {
     if (!r3) return;
-    // starts the moment the section arrives: no idle stretch at the top
-    const a = ease(seg(p, 0, .26)), fl = ease(seg(p, .26, .5)), off = smooth(seg(p, .52, .63)) * (1 - smooth(seg(p, .69, .75))), cmp = seg(p, .72, .78);
-    const tilt = lerp(0, 1.08, fl) * (1 - .55 * ease(seg(p, .72, .9)));
-    const st = { t: now / 1000, tilt, yaw: lerp(0, -.55, fl) * (1 - .6 * seg(p, .72, .9)) + .04 * Math.sin(now / 1400) * (1 - a), dist: lerp(1, 2.6, a) + lerp(0, .3, fl), tiles: lerp(.62, 9, a) + fl * 40,
-      seam: seg(p, .16, .28) * (1 - seg(p, .72, .76)) * .9 + off * .6, split: cmp > .5 ? (r3user ? r3split : lerp(.95, .5, ease(seg(p, .74, .84)))) : 0, off, fly: fl * 0 + (p > .3 ? (now / 1000) * .25 * fl * (1 - cmp) : 0), tile: .42, cmp: cmp > .5 ? 1 : 0 };
-    if (!r3user && cmp > .5) r3split = st.split;
+    // the scroll position is followed with a soft lag, so every change of camera glides instead of stepping
+    const dt = RP.t ? Math.min(.05, (now - RP.t) / 1000) : 0; RP.t = now;
+    if (RP.sp < 0 || Math.abs(p - RP.sp) > .5) RP.sp = p; else RP.sp += (p - RP.sp) * (1 - Math.exp(-dt * 7));
+    const q = RP.sp, ss = x => x * x * x * (x * (x * 6 - 15) + 10);
+    const a = ss(seg(q, 0, .26)), fl = ss(seg(q, .22, .5)), off = ss(seg(q, .5, .6)) * (1 - ss(seg(q, .63, .7))), cmpK = ss(seg(q, .7, .88));
+    // fly over the bolt at a speed, never jumping: the distance is integrated, not read from the clock
+    RP.fly += dt * .22 * fl * (1 - cmpK);
+    const orbit = ss(seg(q, .4, .7));
+    const st = { t: now / 1000,
+      tilt: lerp(0, 1.05, fl) * (1 - .82 * cmpK),
+      yaw: lerp(0, -.55, fl) + .42 * orbit * fl - .1 * cmpK + .03 * Math.sin(now / 1600) * (1 - a),
+      dist: lerp(1, 2.6, a) + .35 * fl - .25 * cmpK,
+      tiles: lerp(.62, 9, a) + fl * 40,
+      seam: seg(q, .14, .26) * (1 - cmpK) * .9 + off * .6,
+      split: r3user ? r3split : lerp(0, .5, cmpK), off, fly: RP.fly, tile: .42, cmp: cmpK > .002 ? 1 : 0 };
+    if (!r3user) r3split = st.split;
     r3.draw(st);
-    rep.classList.toggle('cmp', cmp > .5); rep.style.setProperty('--split', (cmp > .5 ? st.split : .5).toFixed(3));
-    const step = cmp > .5 ? 4 : off > .3 ? 3 : fl > .2 ? 2 : a > .05 ? 1 : 0;
-    r3Steps.forEach((li, i) => li.classList.toggle('on', i === step));
+    rep.classList.toggle('cmp', cmpK > .02); rep.style.setProperty('--split', st.split.toFixed(3)); rep.style.setProperty('--cmpk', cmpK.toFixed(3));
+    rep.style.setProperty('--fl', fl.toFixed(3));
+    const step = cmpK > .5 ? 4 : off > .3 ? 3 : fl > .2 ? 2 : a > .05 ? 1 : 0;
+    if (RP.step !== step) { RP.step = step; r3Steps.forEach((li, i) => li.classList.toggle('on', i === step)); }
     const n = Math.max(1, Math.round(st.tiles * st.tiles * Math.PI * .9));
     $('.r3-count').textContent = step >= 2 ? 'Kumaş topu · ek yeri yok' : n === 1 ? '1 raport' : `${n} raport`;
     $('.r3-size').textContent = step >= 2 ? '140 cm en · 50 m top' : `${Math.round(64 * Math.max(1, st.tiles * 2 - .2))} × ${Math.round(64 * Math.max(1, st.tiles * 2 - .2))} cm`;
@@ -600,6 +612,7 @@
     $$('.bz-res figure', el).forEach((f, i) => { f.style.setProperty('--g', smooth(seg(c, .48 + i * .075, .62 + i * .075)).toFixed(3)); });
     return c < .14 ? 0 : c < .46 ? 1 : 2;
   }
+  $('.bz-mode', mref).addEventListener('click', e => { const b = e.target.closest('button'); if (b) VCAuto.seek(mref, b.classList.contains('mb') ? .5 : 0); });
   function mrefFrame(p) {
     const ca = seg(p, 0, .48), cb = seg(p, .52, 1), inB = p >= .5;
     bzA.style.opacity = (1 - smooth(seg(p, .46, .52))).toFixed(3); bzB.style.opacity = smooth(seg(p, .48, .54)).toFixed(3);
@@ -612,7 +625,7 @@
   // ══════════ 4b. VARIANT EDITOR + LIVE 3D ══════════
   let ed = null;
   const live3d = $('#canli');
-  new IntersectionObserver(es => { if (es[0].isIntersecting && !ed && window.VisioEditor3D) { try { ed = VisioEditor3D.create($('.ed'), { pats: ['wax', 'bauhaus', 'liberty', 'ikat', 'toile'].map(k => P(k)), kartela: KARTELA, recolour, ratioMap, toHex, kartelaName }); } catch (e) { console.warn('editor', e); } } }, { rootMargin: '120% 0px' }).observe(live3d);
+  new IntersectionObserver(es => { if (es[0].isIntersecting && !ed && window.VisioEditor3D) { try { ed = VisioEditor3D.create($('.ed'), { pats: ['bauhaus', 'shibori', 'leopard', 'paisley', 'jungle'].map(k => P(k)), kartela: KARTELA, recolour, ratioMap, toHex, kartelaName }); } catch (e) { console.warn('editor', e); } } }, { rootMargin: '120% 0px' }).observe(live3d);
 
   // ══════════ 8b. FABRIC STUDIO ══════════
   let fab = null;
@@ -764,16 +777,30 @@
 
   // ══════════ camera moves between scenes: each set swings in from one side and out the other ══════════
   // ══ between sections: a soft dissolve — the leaving scene sinks back and dims, the next one rises out of the dark ══
-  const SCN = SECS.filter(x => x.id !== 'hikaye').map(x => ({ s: x, el: x.classList.contains('pinsec') ? x.querySelector('.pin') : x }));
+  // ══ between sections: a camera move through depth — the leaving set tips back and sinks into the dark,
+  //    the next one swings up out of the depth on an alternating diagonal; every value is a smootherstep of the scroll ══
+  const SCN = SECS.filter(x => x.id !== 'hikaye').map((x, i) => ({ s: x, el: x.classList.contains('pinsec') ? x.querySelector('.pin') : x, dir: i % 2 ? 1 : -1 }));
+  const ss5 = x => x * x * x * (x * (x * 6 - 15) + 10);
   function scenes() {
     if (RM) return;
+    const M = window.VC_MOB, D = M ? .55 : 1;
     for (const o of SCN) {
-      const r = o.s.getBoundingClientRect(); if (r.bottom < -40 || r.top > vh + 40) continue;
-      const k = 1 - clamp((vh - r.top) / (vh * .8)), x = clamp((vh * .75 - r.bottom) / (vh * .75));
+      const r = o.s.getBoundingClientRect();
+      if (r.bottom < -40 || r.top > vh + 40) { if (o.key) { o.key = ''; o.el.style.transform = ''; o.el.style.opacity = ''; } continue; }
+      const k = clamp(1 - (vh - r.top) / (vh * .92)), x = clamp((vh * .82 - r.bottom) / (vh * .82));
       let tr = '', op = 1;
-      if (k > .001) { const e = smooth(k); op = 1 - e * .85; tr = `translate3d(0,${(e * 6).toFixed(2)}vh,0) scale(${(1 - e * .035).toFixed(4)})`; }
-      else if (x > .001) { const e = smooth(x); op = 1 - e * .8; tr = `scale(${(1 - e * .04).toFixed(4)})`; }
-      const key = tr + op.toFixed(3); if (o.key !== key) { o.key = key; o.el.style.transform = tr; o.el.style.opacity = op < 1 ? op.toFixed(3) : ''; }
+      if (k > .001) {
+        const e = ss5(k);
+        tr = `perspective(1500px) translate3d(${(o.dir * e * (M ? 0 : 6)).toFixed(2)}vw,${(e * 16).toFixed(2)}vh,${(-e * 460 * D).toFixed(1)}px) rotateX(${(-e * 20 * D).toFixed(2)}deg) rotateY(${(o.dir * e * (M ? 0 : 18)).toFixed(2)}deg) rotateZ(${(o.dir * e * 3 * D).toFixed(2)}deg)`;
+        op = 1 - e * .65;
+      } else if (x > .001) {
+        const e = ss5(x);
+        tr = `perspective(1500px) translate3d(${(-o.dir * e * (M ? 0 : 4)).toFixed(2)}vw,${(-e * 10).toFixed(2)}vh,${(-e * 560 * D).toFixed(1)}px) rotateX(${(e * 24 * D).toFixed(2)}deg) rotateY(${(-o.dir * e * (M ? 0 : 14)).toFixed(2)}deg)`;
+        op = 1 - e * .75;
+      }
+      // the pivot is always the middle of the screen, also for tall sections
+      const top = o.el === o.s ? r.top : Math.max(r.top, Math.min(0, r.bottom - vh)), org = `50% ${(vh * .5 - top).toFixed(0)}px`;
+      const key = tr + op.toFixed(3); if (o.key !== key) { o.key = key; o.el.style.transformOrigin = org; o.el.style.transform = tr; o.el.style.opacity = op < 1 ? op.toFixed(3) : ''; }
     }
   }
   // zips between chapters open as they cross the screen

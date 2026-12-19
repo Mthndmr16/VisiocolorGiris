@@ -51,7 +51,8 @@
       const p1 = base.map((c, i) => i === ground ? hex2('#1E2A4A') : c.slice());
       const warm = ['#EBC9C3', '#C08C8E', '#D4AF6A', '#E8D3A2', '#B78A4A'].map(hex2); let w = 0;
       const p2 = p1.map((c, i) => i === ground ? c : warm[(w++) % warm.length]);
-      const p3 = base.map(c => { const [h, s, l] = rgb2hsl(c); return hsl2rgb([(h + .08) % 1, Math.min(.42, s * .8), .62 + l * .32]); });
+      const pastel = ['#9FD0BE', '#EFB49F', '#C3A6DE', '#EDD593', '#E59BAF'].map(hex2); let q = 0;
+      const p3 = base.map((c, i) => i === ground ? hex2('#8C9FC2') : pastel[(q++) % pastel.length]);
       pals = [base, p1, p2, p3, p3];
       frames = pals.map(p => { const c = document.createElement('canvas'); c.width = c.height = S; const cg = c.getContext('2d'); cg.putImageData(recolour(m, p, cg.createImageData(S, S)), 0, 0); return c; });
       log.innerHTML = CMDS.map(([u, a], i) => `<li data-i="${i}"><p class="u"><i></i>${u}</p><p class="a mono">✦ ${a}</p></li>`).join('');
@@ -122,7 +123,7 @@
     let last = '';
     function frame(p, now) {
       if (!ph) return;
-      const det = smooth(seg(p, .02, .2)), samp = smooth(seg(p, .2, .32)), flyK = ease(seg(p, .3, .42)), unw = smooth(seg(p, .42, .64)), rep = smooth(seg(p, .66, .9));
+      const det = smooth(seg(p, .02, .2)), samp = smooth(seg(p, .2, .32)), flyK = ease(seg(p, .3, .42)), unw = (x => x * x * x * (x * (x * 6 - 15) + 10))(seg(p, .43, .66)), rep = smooth(seg(p, .66, .9));
       sec.style.setProperty('--det', det.toFixed(3)); sec.style.setProperty('--samp', samp.toFixed(3)); sec.style.setProperty('--unw', unw.toFixed(3)); sec.style.setProperty('--rep', rep.toFixed(3));
       sec.style.setProperty('--fly', flyK.toFixed(3));
       steps.forEach((li, i) => li.classList.toggle('on', [det > .5, samp > .5, unw > .5, rep > .5][i]));
@@ -133,26 +134,26 @@
       const bx = pr.left + pr.width * BX - sr.left, by = pr.top + pr.height * BY - sr.top, bw = pr.width * BS;
       const ex = cr.left - sr.left, ey = cr.top - sr.top, ew = cr.width;
       fly.style.transform = `translate(${lerp(bx, ex, flyK).toFixed(1)}px,${(lerp(by, ey, flyK) - Math.sin(Math.PI * flyK) * 60).toFixed(1)}px) rotate(${(Math.sin(Math.PI * flyK) * -8).toFixed(2)}deg)`;
-      fly.style.width = fly.style.height = lerp(bw, ew, flyK).toFixed(1) + 'px'; fly.style.opacity = flyK > 0 && flyK < 1 ? 1 : 0;
+      fly.style.width = fly.style.height = lerp(bw, ew, flyK).toFixed(1) + 'px'; fly.style.opacity = flyK > 0 ? (1 - smooth(seg(flyK, .96, 1))).toFixed(3) : 0;
       if (!fly.style.backgroundImage) fly.style.backgroundImage = `url(${ph.src})`;
       fly.style.backgroundSize = `${(lerp(bw, ew, flyK) / BS).toFixed(1)}px auto`; fly.style.backgroundPosition = `${(-BX / BS * lerp(bw, ew, flyK)).toFixed(1)}px ${(-BY * ph.naturalHeight / ph.naturalWidth / BS * lerp(bw, ew, flyK)).toFixed(1)}px`;
       // middle panel: the photographed patch, folded and in perspective, is pulled flat on a mesh; then the clean tile replaces it
-      const key = [unw.toFixed(3), flyK > .98, rep.toFixed(3)].join();
+      const key = [unw.toFixed(3), (flyK > .95 ? flyK.toFixed(3) : 0), rep.toFixed(3)].join();
       if (key !== last) {
         last = key; const S = patchCv.width; pg.clearRect(0, 0, S, S);
-        if (flyK > .98) {
-          const sx = BX * ph.naturalWidth, sy = BY * ph.naturalHeight, ss = BS * ph.naturalWidth, N = 14, a = (1 - unw), cell = S / N;
-          const D = (u, v) => [a * (Math.sin(v * 3.3 + 1) * .09 + (u - .5) * (v - .5) * .35), a * (Math.sin(u * 4.1) * .07 - (u - .5) * .12)];
-          for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
-            const u = i / N, v = j / N, d0 = D(u, v), d1 = D(u + 1 / N, v + 1 / N);
-            const x0 = (u + d0[0]) * S, y0 = (v + d0[1]) * S, x1 = (u + 1 / N + d1[0]) * S, y1 = (v + 1 / N + d1[1]) * S;
-            pg.drawImage(ph, sx + u * ss, sy + v * ss, ss / N, ss / N, x0, y0, Math.max(1, x1 - x0) + .6, Math.max(1, y1 - y0) + .6);
+        if (flyK > .96) {
+          // the lifted square lands as it was; a correction mesh settles on its folds, then straightens while the clean tile comes through
+          const sx = BX * ph.naturalWidth, sy = BY * ph.naturalHeight, ss = BS * ph.naturalWidth, N = 12, a = 1 - unw;
+          pg.globalAlpha = smooth(seg(flyK, .96, 1)); pg.drawImage(ph, sx, sy, ss, ss, 0, 0, S, S);
+          const cl = smooth(seg(unw, .3, .95)), sc = 1 + .06 * Math.sin(Math.PI * cl);
+          pg.globalAlpha = cl; pg.save(); pg.translate(S / 2, S / 2); pg.scale(sc, sc); pg.drawImage(pat, 0, 0, pat.naturalWidth * .5, pat.naturalHeight * .5, -S / 2, -S / 2, S, S); pg.restore(); pg.globalAlpha = 1;
+          const D = (u, v) => [a * (Math.sin(v * 3.3 + 1) * .05 + (u - .5) * (v - .5) * .18), a * (Math.sin(u * 4.1) * .04 - (u - .5) * .06)];
+          const la = .8 * smooth(seg(unw, 0, .18)) * (1 - smooth(seg(unw, .7, 1)));
+          if (la > .005) {
+            pg.strokeStyle = `rgba(39,190,241,${la.toFixed(3)})`; pg.lineWidth = 1.2; pg.shadowColor = 'rgba(39,190,241,.8)'; pg.shadowBlur = 6;
+            for (let k = 0; k <= N; k++) { pg.beginPath(); for (let t = 0; t <= N * 2; t++) { const d = D(k / N, t / N / 2), x = (k / N + d[0]) * S, y = (t / N / 2 + d[1]) * S; t ? pg.lineTo(x, y) : pg.moveTo(x, y); } pg.stroke(); pg.beginPath(); for (let t = 0; t <= N * 2; t++) { const d = D(t / N / 2, k / N), x = (t / N / 2 + d[0]) * S, y = (k / N + d[1]) * S; t ? pg.lineTo(x, y) : pg.moveTo(x, y); } pg.stroke(); }
+            pg.shadowBlur = 0;
           }
-          // the clean, flat pattern fades in as the folds go
-          pg.globalAlpha = smooth(seg(unw, .55, 1)); pg.drawImage(pat, 0, 0, pat.naturalWidth * .5, pat.naturalHeight * .5, 0, 0, S, S); pg.globalAlpha = 1;
-          // the correction mesh
-          pg.strokeStyle = `rgba(39,190,241,${(.75 * (1 - smooth(seg(unw, .7, 1)))).toFixed(3)})`; pg.lineWidth = 1.2;
-          for (let k = 0; k <= N; k++) { pg.beginPath(); for (let t = 0; t <= N; t++) { const d = D(k / N, t / N), x = (k / N + d[0]) * S, y = (t / N + d[1]) * S; t ? pg.lineTo(x, y) : pg.moveTo(x, y); } pg.stroke(); pg.beginPath(); for (let t = 0; t <= N; t++) { const d = D(t / N, k / N), x = (t / N + d[0]) * S, y = (k / N + d[1]) * S; t ? pg.lineTo(x, y) : pg.moveTo(x, y); } pg.stroke(); }
         }
         // right panel: the tile repeats outward with its seams glowing once
         const T = tileCv.width; tg.fillStyle = '#0d0d12'; tg.fillRect(0, 0, T, T);

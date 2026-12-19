@@ -1023,7 +1023,7 @@ main { position: relative; z-index: 1; }
 .bz .pin { display: grid; grid-template-columns: minmax(280px, 4fr) minmax(0, 9fr); gap: 3vw; align-items: center; padding: 100px var(--gut) 34px; background: radial-gradient(60% 60% at 70% 50%, rgba(139, 92, 255, .07), transparent 70%); }
 .bz-copy .mx { font-size: clamp(34px, 3.6vw, 60px); }
 .bz-mode { display: flex; gap: 6px; margin-top: 20px; font-size: 11px; }
-.bz-mode span { padding: 6px 11px; border-radius: 99px; border: 1px solid rgba(255, 255, 255, .1); color: #7f889b; transition: all .4s; }
+.bz-mode span, .bz-mode button { font: inherit; background: none; cursor: pointer; padding: 6px 11px; border-radius: 99px; border: 1px solid rgba(255, 255, 255, .1); color: #7f889b; transition: all .4s; }
 .bz:not(.b) .bz-mode .ma, .bz.b .bz-mode .mb { color: #fff; border-color: rgba(139, 92, 255, .7); background: rgba(139, 92, 255, .16); }
 .bz-steps { list-style: none; margin: 22px 0 0; padding: 0; display: grid; gap: 8px; }
 .bz-steps li { display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: start; padding: 12px 14px; border-radius: 14px; border: 1px solid rgba(255, 255, 255, .06); background: rgba(16, 16, 22, .6); opacity: .5; transition: all .4s; }
@@ -1208,7 +1208,7 @@ main { position: relative; z-index: 1; }
   /* yatay kayan adım çubukları */
   .cx-steps, .kc-steps, .jq-steps, .u2-steps, .bz-mode { display: flex !important; flex-wrap: nowrap; gap: 6px; overflow-x: auto; margin-top: 10px !important; scrollbar-width: none; font-size: 10.5px; }
   .cx-steps::-webkit-scrollbar, .kc-steps::-webkit-scrollbar, .jq-steps::-webkit-scrollbar, .u2-steps::-webkit-scrollbar { display: none; }
-  .cx-steps li, .kc-steps li, .jq-steps li, .bz-mode span { flex: none; white-space: nowrap; padding: 6px 10px; border-radius: 99px; }
+  .cx-steps li, .kc-steps li, .jq-steps li, .bz-mode span, .bz-mode button { flex: none; white-space: nowrap; padding: 6px 10px; border-radius: 99px; }
 
   /* Hikâye */
   .chapters { width: auto; left: var(--gut) !important; right: var(--gut) !important; }
