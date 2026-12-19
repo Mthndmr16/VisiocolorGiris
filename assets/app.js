@@ -295,9 +295,11 @@
   // ══════════ 3. REPEAT: one camera move from a tile to the bolt ══════════
   const rep = $('#raport'), r3cv = $('.r3-cv'), r3Steps = $$('.r3-steps li', rep), r3Cmp = $('.r3-cmp', rep);
   let r3 = null, r3split = .5, r3user = false, r3drag = false;
-  loadImg(P('jungle', 'kimono').src).then(img => {
+  loadImg(P('ebru', 'kimono').src).then(img => {
     const c = document.createElement('canvas'); c.width = c.height = 1024; const g = c.getContext('2d');
-    g.drawImage(img, 150, 90, 760, 760, 0, 0, 1024, 1024);      // the artwork before it was made seamless: its edges do not meet
+    // the artwork before it was made seamless: a plain crop whose edges do not meet, with the uneven light of an unprocessed source
+    g.drawImage(img, 170, 110, 700, 700, 0, 0, 1024, 1024);
+    const lg = g.createLinearGradient(0, 0, 1024, 1024); lg.addColorStop(0, 'rgba(255,248,235,.16)'); lg.addColorStop(.55, 'rgba(0,0,0,0)'); lg.addColorStop(1, 'rgba(0,0,0,.3)'); g.fillStyle = lg; g.fillRect(0, 0, 1024, 1024);
     try { r3 = VisioRepeat3D.create(r3cv, img, c); } catch (e) { console.warn('repeat', e); }
   }).catch(() => {});
   const r3move = e => { const r = r3cv.getBoundingClientRect(); r3split = clamp((e.clientX - r.left) / r.width, .05, .95); r3user = true; };
@@ -657,7 +659,7 @@
 
   // ══════════ 10. AI PRODUCT STUDIO: the background dissolves under a scan line ══════════
   const ps = $('#urunstudyo'), psFrame = $('.ps-frame'), psBg = $('.ps-bg'), psOrig = $('.ps-orig'), psCut = $('.ps-cut'), psSizes = $('.ps-sizes'), psScenes = $('.ps-scenes'), psSize = $('.ps-size'), psSteps = $$('.ps-steps li', ps), psFx = $('.ps-fx'), pfx = psFx.getContext('2d');
-  psOrig.src = 'visuals/manken/f_ottoman_elbise.webp'; psCut.src = 'visuals/manken/cut_ottoman_elbise_f.webp';
+  psOrig.src = 'visuals/manken/f_toile_elbise.webp'; psCut.src = 'visuals/manken/cut_toile_elbise_f.webp';
   const SIZES = [['1:1', 'IG Kare', 1080, 1080], ['4:5', 'IG Dikey', 1080, 1350], ['9:16', 'Reels', 1080, 1920], ['16:9', 'Banner', 1920, 1080], ['2:3', 'Moda', 1200, 1800], ['4:3', 'Katalog', 1600, 1200]];
   const SCENES = [['Krem stüdyo', 'radial-gradient(70% 60% at 50% 40%, #f4ede2, #d8cbb6)'], ['Gece mavisi', 'radial-gradient(70% 60% at 50% 35%, #2d3f6e, #0f1730)'], ['Terrakota', 'linear-gradient(160deg, #d9825b, #8e3f24)'], ['Desen fon', `url(${P('ottoman').src}) center / 40% `]];
   psSizes.innerHTML = SIZES.map(([r, n, w, h], i) => `<button data-i="${i}"><i style="aspect-ratio:${w}/${h}"></i><b>${r}</b><small>${n}</small></button>`).join('');
