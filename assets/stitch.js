@@ -45,10 +45,10 @@
     const tgt = Math.min(CUM[CUM.length - 1], CUM[idxAt(sy + H * .62)]);
     head += (tgt - head) * (RM ? 1 : .07);
     // smooth, continuous cut: the blades snip open and shut as the shears travel with the scroll
-    const SC = window.VC_MOB ? .62 : 1.1;
-    const dh = head - lastHead; lastHead = head; const ps = snip; snip += Math.min(.12, Math.abs(dh) * .022);
-    if (Math.floor(snip / Math.PI + .5) !== Math.floor(ps / Math.PI + .5)) burst = 1;
-    const theta = 2 * (.1 + .17 * (.5 - .5 * Math.cos(snip * 2))), slitEnd = head, pivotC = head;
+    const SC = window.VC_MOB ? .75 : 1.3;
+    const dh = head - lastHead; lastHead = head; const ps = snip; snip += Math.min(.2, Math.abs(dh) * .07);
+    if (Math.floor(snip / 6.2832) !== Math.floor(ps / 6.2832)) burst = 1;
+    const theta = .12 + .32 * (.5 - .5 * Math.cos(snip)), slitEnd = head, pivotC = head;
     const cIdx = c => { let lo = 0, hi2 = CUM.length - 1; while (lo < hi2) { const m = (lo + hi2) >> 1; if (CUM[m] < c) lo = m + 1; else hi2 = m; } return lo; };
     const i0 = idxAt(sy - 40), i1 = idxAt(sy + H + 40);
     let hi = i0; while (hi < i1 && CUM[hi] < slitEnd) hi++;
@@ -96,41 +96,30 @@
     const pIdx = Math.min(CUM.length - 1, cIdx(pivotC));
     if (pIdx > i0 && pIdx < i1) {
       const x = PTS[pIdx * 2], y = PTS[pIdx * 2 + 1] - sy, j = Math.min(CUM.length - 1, pIdx + 14), k0 = Math.max(0, pIdx - 6), ang0 = Math.atan2(PTS[j * 2 + 1] - PTS[k0 * 2 + 1], PTS[j * 2] - PTS[k0 * 2]);
-      let da = ang0 - angS; da = Math.atan2(Math.sin(da), Math.cos(da)); angS += da * (RM ? 1 : .1); const ang = angS;
+      let da = ang0 - angS; da = Math.atan2(Math.sin(da), Math.cos(da)); angS += da * (RM ? 1 : .08); const ang = angS;
       const col = opts.colorAt(PTS[pIdx * 2 + 1]);
       g.save(); g.translate(x, y); g.rotate(ang); g.scale(SC, SC);
-      const L = 74;
-      const blade = (sg, under) => {
-        g.save(); g.rotate(sg * theta * .5);
-        // body: polished flat face, darker for the blade underneath
-        const gr = g.createLinearGradient(0, 0, 0, sg * 9);
-        if (under) { gr.addColorStop(0, '#7d858e'); gr.addColorStop(.5, '#9aa2ab'); gr.addColorStop(1, '#4b5159'); }
-        else { gr.addColorStop(0, '#c9cfd6'); gr.addColorStop(.35, '#f4f6f8'); gr.addColorStop(.7, '#aab2bb'); gr.addColorStop(1, '#6c747d'); }
-        g.fillStyle = gr; g.beginPath(); g.moveTo(-10, 0); g.lineTo(L - 4, 0); g.quadraticCurveTo(L + 1, sg * .6, L - 2, sg * 2.2);
-        g.bezierCurveTo(L * .62, sg * 6.5, L * .25, sg * 9, -2, sg * 9.5); g.quadraticCurveTo(-10, sg * 8, -12, sg * 3); g.closePath(); g.fill();
-        // bevelled cutting edge: a darker strip, then a bright hone line right at the edge
-        const bv = g.createLinearGradient(0, 0, 0, sg * 2.6); bv.addColorStop(0, under ? '#c3c9cf' : '#ffffff'); bv.addColorStop(.35, '#8e969f'); bv.addColorStop(1, 'rgba(90,96,104,0)');
-        g.fillStyle = bv; g.beginPath(); g.moveTo(-6, 0); g.lineTo(L - 4, 0); g.lineTo(L - 6, sg * 1.4); g.lineTo(-6, sg * 2.6); g.closePath(); g.fill();
-        // a moving glint along the spine
-        g.strokeStyle = `rgba(255,255,255,${under ? .18 : .55})`; g.lineWidth = .9; g.beginPath(); g.moveTo(2, sg * 7.6); g.bezierCurveTo(L * .3, sg * 7, L * .6, sg * 4.6, L - 6, sg * 1.6); g.stroke();
-        g.strokeStyle = 'rgba(0,0,0,.45)'; g.lineWidth = .7; g.beginPath(); g.moveTo(-10, 0); g.lineTo(L - 4, 0); g.quadraticCurveTo(L + 1, sg * .6, L - 2, sg * 2.2); g.bezierCurveTo(L * .62, sg * 6.5, L * .25, sg * 9, -2, sg * 9.5); g.stroke();
-        // each half: its blade on one side of the pivot, its finger loop on the other, so opening the loops opens the blades
-        // offset handle: a shank bending away from the cloth, then a moulded finger loop
-        const hs = -sg, big = sg > 0, cx = big ? -46 : -42, cy = hs * (big ? 18 : 16), rx = big ? 18 : 14, ry = big ? 10 : 8;
-        const hg = g.createLinearGradient(0, hs * 4, 0, hs * 34); hg.addColorStop(0, col); hg.addColorStop(1, '#14151a');
-        g.fillStyle = hg; g.beginPath(); g.moveTo(-8, hs * 2); g.quadraticCurveTo(-20, hs * 4, -30, hs * (big ? 13 : 12)); g.lineTo(-29, hs * (big ? 18 : 16)); g.quadraticCurveTo(-17, hs * 10, -6, hs * 8); g.closePath(); g.fill();
-        g.lineWidth = 6; g.strokeStyle = hg; g.beginPath(); g.ellipse(cx, cy, rx, ry, hs * .18, 0, 6.2832); g.stroke();
-        g.lineWidth = 1.1; g.strokeStyle = 'rgba(255,255,255,.35)'; g.beginPath(); g.ellipse(cx, cy, rx + 2, ry + 2, hs * .18, Math.PI * (big ? 1.05 : 1.15), Math.PI * 1.65); g.stroke();
-        g.strokeStyle = 'rgba(0,0,0,.5)'; g.beginPath(); g.ellipse(cx, cy, rx - 3, ry - 3, hs * .18, 0, 6.2832); g.stroke();
+      // one half = a blade on one side of the pivot and its finger loop on the other; the loops sit close together like a real pair
+      const half = (sg, under) => {
+        g.save(); g.rotate(sg * theta / 2);
+        const L = 62;
+        g.fillStyle = under ? '#8a929b' : '#d9dee3';
+        g.beginPath(); g.moveTo(-6, 0); g.lineTo(L, 0); g.quadraticCurveTo(L + 2, sg * 1, L - 3, sg * 2.6); g.bezierCurveTo(L * .6, sg * 6, L * .25, sg * 7.6, 0, sg * 7.8); g.quadraticCurveTo(-7, sg * 6, -8, sg * 2); g.closePath(); g.fill();
+        g.fillStyle = under ? '#5c636b' : '#9aa2ab'; g.beginPath(); g.moveTo(-4, 0); g.lineTo(L, 0); g.lineTo(L - 4, sg * 1.6); g.lineTo(-4, sg * 2.4); g.closePath(); g.fill();
+        g.strokeStyle = under ? 'rgba(255,255,255,.15)' : 'rgba(255,255,255,.7)'; g.lineWidth = .8; g.beginPath(); g.moveTo(2, sg * 6.4); g.bezierCurveTo(L * .3, sg * 6, L * .6, sg * 4, L - 5, sg * 1.6); g.stroke();
+        const h = -sg, big = sg > 0, cx = big ? -30 : -28, cy = h * (big ? 9 : 8), rx = big ? 12 : 10, ry = big ? 7.5 : 6.5;
+        g.strokeStyle = col; g.lineWidth = 4.5; g.lineCap = 'round';
+        g.beginPath(); g.moveTo(-6, h * 1.5); g.quadraticCurveTo(-14, h * 3.5, cx + rx * .75, cy); g.stroke();
+        g.beginPath(); g.ellipse(cx, cy, rx, ry, h * .12, 0, 6.2832); g.stroke();
+        g.strokeStyle = 'rgba(255,255,255,.28)'; g.lineWidth = 1; g.beginPath(); g.ellipse(cx, cy, rx + 1.6, ry + 1.6, h * .12, Math.PI * 1.05, Math.PI * 1.6); g.stroke();
         g.restore();
       };
-      g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = 14; g.shadowOffsetX = 5; g.shadowOffsetY = 9;
-      blade(1, true); blade(-1, false);
+      g.shadowColor = 'rgba(0,0,0,.5)'; g.shadowBlur = 10; g.shadowOffsetX = 3; g.shadowOffsetY = 6;
+      half(1, true); half(-1, false);
       g.shadowColor = 'transparent'; g.shadowBlur = 0; g.shadowOffsetX = g.shadowOffsetY = 0;
       // the pivot screw
-      const sc = g.createRadialGradient(-1.2, -1.2, .3, 0, 0, 5); sc.addColorStop(0, '#ffffff'); sc.addColorStop(.5, '#b9c0c8'); sc.addColorStop(1, '#4d545c');
-      g.fillStyle = sc; g.beginPath(); g.arc(0, 0, 4.6, 0, 6.2832); g.fill();
-      g.strokeStyle = '#3a4047'; g.lineWidth = 1.1; g.beginPath(); g.moveTo(-2.6, 1.2); g.lineTo(2.6, -1.2); g.stroke();
+      g.fillStyle = '#c9cfd5'; g.beginPath(); g.arc(0, 0, 3.4, 0, 6.2832); g.fill();
+      g.strokeStyle = '#3a4047'; g.lineWidth = 1; g.beginPath(); g.moveTo(-2, 1); g.lineTo(2, -1); g.stroke();
       g.restore();
     }
   }
