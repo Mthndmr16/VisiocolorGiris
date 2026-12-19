@@ -9,7 +9,7 @@
   'use strict';
   const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const FINE = matchMedia('(pointer: fine)').matches;
-  const MAXW = 4.2, PATS = .3; let lastCyc = -1, burst = 0; const BITS = []; const pcache = new Map(); const patOf = img => { if (!img.complete || !img.naturalWidth) return null; let p = pcache.get(img); if (!p) { p = g.createPattern(img, 'repeat'); pcache.set(img, p); } return p; };
+  const MAXW = 4.2, PATS = .3; let snip = 0, lastHead = 0, burst = 0; const BITS = []; const pcache = new Map(); const patOf = img => { if (!img.complete || !img.naturalWidth) return null; let p = pcache.get(img); if (!p) { p = g.createPattern(img, 'repeat'); pcache.set(img, p); } return p; };
   let cv, g, W = 0, H = 0, dpr = 1, opts, PTS = null, CUM = null, y0 = 0, step = 6, head = 0, opac = 1, opacT = 1;
   const ptr = { x: -1e4, y: -1e4, on: false };
   function build() {
@@ -44,14 +44,11 @@
     // the thread: sewn part up to the needle, chalk line beyond
     const tgt = Math.min(CUM[CUM.length - 1], CUM[idxAt(sy + H * .62)]);
     head += (tgt - head) * (RM ? 1 : .12);
-    // the shears cut in bites: while the blades close, the slit runs from the pivot out to the tips;
-    // while they open again the shears slide forward over the cut, ready for the next bite
-    const SC = window.VC_MOB ? .62 : 1.15, BL = 74 * SC, TH = .58;
-    const cyc = Math.floor(head / BL), u = head / BL - cyc, ez = x => x * x * (3 - 2 * x);
-    let slitEnd, pivotC, theta;
-    if (u < .68) { const k = ez(u / .68); slitEnd = (cyc + k) * BL; pivotC = cyc * BL; theta = TH * (1 - k); }
-    else { const k = ez((u - .68) / .32); slitEnd = (cyc + 1) * BL; pivotC = (cyc + k) * BL; theta = TH * k; }
-    if (cyc !== lastCyc) { if (cyc > lastCyc && lastCyc >= 0) burst = 1; lastCyc = cyc; }
+    // smooth, continuous cut: the blades snip open and shut as the shears travel with the scroll
+    const SC = window.VC_MOB ? .62 : 1.1;
+    const dh = head - lastHead; lastHead = head; const ps = snip; snip += Math.abs(dh) * .045;
+    if (Math.floor(snip / Math.PI) !== Math.floor(ps / Math.PI)) burst = 1;
+    const theta = 2 * (.08 + .24 * Math.abs(Math.sin(snip))), slitEnd = head, pivotC = head;
     const cIdx = c => { let lo = 0, hi2 = CUM.length - 1; while (lo < hi2) { const m = (lo + hi2) >> 1; if (CUM[m] < c) lo = m + 1; else hi2 = m; } return lo; };
     const i0 = idxAt(sy - 40), i1 = idxAt(sy + H + 40);
     let hi = i0; while (hi < i1 && CUM[hi] < slitEnd) hi++;
@@ -116,13 +113,14 @@
         // a moving glint along the spine
         g.strokeStyle = `rgba(255,255,255,${under ? .18 : .55})`; g.lineWidth = .9; g.beginPath(); g.moveTo(2, sg * 7.6); g.bezierCurveTo(L * .3, sg * 7, L * .6, sg * 4.6, L - 6, sg * 1.6); g.stroke();
         g.strokeStyle = 'rgba(0,0,0,.45)'; g.lineWidth = .7; g.beginPath(); g.moveTo(-10, 0); g.lineTo(L - 4, 0); g.quadraticCurveTo(L + 1, sg * .6, L - 2, sg * 2.2); g.bezierCurveTo(L * .62, sg * 6.5, L * .25, sg * 9, -2, sg * 9.5); g.stroke();
+        // each half: its blade on one side of the pivot, its finger loop on the other, so opening the loops opens the blades
         // offset handle: a shank bending away from the cloth, then a moulded finger loop
-        const big = sg > 0, cx = big ? -44 : -40, cy = sg * (big ? 15 : 13), rx = big ? 20 : 15, ry = big ? 11 : 9;
-        const hg = g.createLinearGradient(0, sg * 4, 0, sg * 26); hg.addColorStop(0, col); hg.addColorStop(1, '#14151a');
-        g.fillStyle = hg; g.beginPath(); g.moveTo(-8, sg * 2); g.quadraticCurveTo(-18, sg * 3, -26, sg * (big ? 8 : 7)); g.lineTo(-24, sg * (big ? 13 : 11)); g.quadraticCurveTo(-16, sg * 9, -6, sg * 8); g.closePath(); g.fill();
-        g.lineWidth = 6; g.strokeStyle = hg; g.beginPath(); g.ellipse(cx, cy, rx, ry, sg * .18, 0, 6.2832); g.stroke();
-        g.lineWidth = 1.1; g.strokeStyle = 'rgba(255,255,255,.35)'; g.beginPath(); g.ellipse(cx, cy, rx + 2, ry + 2, sg * .18, Math.PI * (big ? 1.05 : 1.15), Math.PI * 1.65); g.stroke();
-        g.strokeStyle = 'rgba(0,0,0,.5)'; g.beginPath(); g.ellipse(cx, cy, rx - 3, ry - 3, sg * .18, 0, 6.2832); g.stroke();
+        const hs = -sg, big = sg > 0, cx = big ? -46 : -42, cy = hs * (big ? 18 : 16), rx = big ? 18 : 14, ry = big ? 10 : 8;
+        const hg = g.createLinearGradient(0, hs * 4, 0, hs * 34); hg.addColorStop(0, col); hg.addColorStop(1, '#14151a');
+        g.fillStyle = hg; g.beginPath(); g.moveTo(-8, hs * 2); g.quadraticCurveTo(-20, hs * 4, -30, hs * (big ? 13 : 12)); g.lineTo(-29, hs * (big ? 18 : 16)); g.quadraticCurveTo(-17, hs * 10, -6, hs * 8); g.closePath(); g.fill();
+        g.lineWidth = 6; g.strokeStyle = hg; g.beginPath(); g.ellipse(cx, cy, rx, ry, hs * .18, 0, 6.2832); g.stroke();
+        g.lineWidth = 1.1; g.strokeStyle = 'rgba(255,255,255,.35)'; g.beginPath(); g.ellipse(cx, cy, rx + 2, ry + 2, hs * .18, Math.PI * (big ? 1.05 : 1.15), Math.PI * 1.65); g.stroke();
+        g.strokeStyle = 'rgba(0,0,0,.5)'; g.beginPath(); g.ellipse(cx, cy, rx - 3, ry - 3, hs * .18, 0, 6.2832); g.stroke();
         g.restore();
       };
       g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = 14; g.shadowOffsetX = 5; g.shadowOffsetY = 9;
